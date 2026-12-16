@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Le défi Tipont974</title>
+<meta name="claude:search" content="Jeu de manipulation en 3D sur l'abaque Tipont974 : poser des cubes sur un plateau de deux constellations de cinq, échanger 10 cubes contre une carte dix à la banque, pour représenter des nombres et calculer. Jouable à la souris, au doigt ou en casque de réalité virtuelle, avec profils, étoiles et un mode tournoi chronométré par code.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#7a3e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Abaques">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e6e0d4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas { display: block; touch-action: none; }
+  #panneau {
+    position: absolute; top: 12px; left: 12px; max-width: 390px;
+    background: rgba(255,255,255,.93); border-radius: 14px; padding: 14px 16px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.15); color: #1d2733; font-size: 14px; line-height: 1.4;
+  }
+  #panneau h1 { font-size: 17px; margin: 0; color: #7a3e12; flex: 1; }
+  #entete { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+  #replier { border: 0; background: #eef1f5; border-radius: 8px; width: 30px; height: 28px; font-size: 18px; line-height: 1; cursor: pointer; color: #1d2733; }
+  #contenu { margin-top: 8px; }
+  #panneau.replie { padding: 8px 12px; background: rgba(255,255,255,.8); }
+  #panneau.replie #contenu { display: none; }
+  .xrbtn { display: block; width: 100%; margin: 6px 0; padding: 11px 12px; font-size: 15px; font-weight: 600; border: 0; border-radius: 10px; color: #fff; cursor: pointer; }
+  #btnVR { background: #2149c9; } #btnAR { background: #0f8a3b; }
+  .xrbtn:disabled { background: #9aa5b1; cursor: not-allowed; }
+  #msg { font-size: 12.5px; color: #8a1b1b; margin: 4px 0; }
+  ul { padding-left: 18px; margin: 6px 0; }
+  #vues { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; }
+  #vues button { border: 0; border-radius: 12px; padding: 12px 16px; font-size: 16px; font-weight: 600; background: rgba(255,255,255,.9); color: #1d2733; box-shadow: 0 3px 12px rgba(0,0,0,.15); cursor: pointer; }
+  #btnInstaller { position: absolute; top: 12px; right: 124px; height: 46px; border-radius: 23px; border: 0; padding: 0 16px;
+    background: #0f8a3b; color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 3px 12px rgba(0,0,0,.25); cursor: pointer; }
+  #btnInstaller[hidden], #astuceIOS[hidden] { display: none; }
+  #astuceIOS { position: absolute; top: 66px; right: 12px; width: min(330px, calc(100vw - 24px)); background: #fff; border-radius: 14px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.2); padding: 12px 14px; font-size: 14.5px; line-height: 1.45; color: #1d2733; }
+  #btnCompet { position: absolute; top: 12px; right: 68px; width: 46px; height: 46px; border-radius: 50%; border: 0;
+    background: #fff; font-size: 22px; box-shadow: 0 3px 12px rgba(0,0,0,.25); cursor: pointer; }
+  #chrono { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: #7a3e12; color: #fff; border-radius: 999px;
+    padding: 8px 18px; font: 700 20px system-ui, sans-serif; box-shadow: 0 3px 12px rgba(0,0,0,.25); white-space: nowrap; }
+  #chrono[hidden], #pCompet[hidden], #arene[hidden], #pCompet [hidden], #arene [hidden] { display: none; }
+  #pCompet { position: absolute; top: 66px; right: 12px; width: min(400px, calc(100vw - 24px)); background: rgba(255,255,255,.98);
+    border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.2); padding: 12px 16px; color: #1d2733; font-size: 15px; line-height: 1.45; box-sizing: border-box; }
+  #pCompet p { margin: 8px 0; }
+  .gros { display: block; width: 100%; margin: 8px 0; padding: 12px; border: 0; border-radius: 10px; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .vert { background: #0f8a3b; } .bleu { background: #2149c9; }
+  .lien { border: 0; background: none; color: #2b6aa3; text-decoration: underline; cursor: pointer; font-size: 14px; padding: 6px 0; }
+  .fermer { border: 0; background: #eef1f5; border-radius: 8px; width: 32px; height: 30px; cursor: pointer; }
+  #cSaisie { width: 100%; box-sizing: border-box; font: 700 40px ui-monospace, monospace; letter-spacing: 12px; text-align: center;
+    text-transform: uppercase; padding: 8px; border: 2px solid #c9d1db; border-radius: 10px; }
+  #cMoi { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; }
+  #cMoi img { width: 52px; height: 52px; }
+  #arene { position: fixed; inset: 0; background: #fbf7ee; color: #1d2733; padding: 2.5vh 3vw; box-sizing: border-box; overflow: auto;
+    font-family: system-ui, sans-serif; z-index: 10; }
+  .ar-haut { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .ar-titre { font-size: clamp(22px, 3.2vw, 44px); font-weight: 800; color: #7a3e12; }
+  .ar-sous { font-size: clamp(14px, 1.6vw, 22px); color: #4b5563; margin-top: 4px; }
+  .ar-droite { display: flex; gap: 10px 18px; align-items: center; flex-wrap: wrap; }
+  .ar-code { text-align: center; background: #fff; border: 4px solid #7a3e12; border-radius: 18px; padding: 6px 22px; }
+  .ar-code span { display: block; font-size: 16px; color: #6b7785; }
+  .ar-code b { font: 800 clamp(40px, 7vw, 96px) ui-monospace, monospace; letter-spacing: 8px; color: #7a3e12; }
+  #aQR { text-align: center; background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  #aQR img { width: clamp(110px, 13vw, 190px); height: auto; display: block; image-rendering: pixelated; }
+  #aQR small { display: block; max-width: clamp(110px, 13vw, 190px); font-size: 12px; color: #4b5563; overflow-wrap: anywhere; }
+  #aReglages { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 2vh 0; font-size: 18px; }
+  #aReglages .gros { width: auto; padding: 12px 26px; margin: 0 0 0 auto; font-size: 20px; }
+  .choix { border: 2px solid #8a96a3; background: #fff; color: #1d2733; border-radius: 999px; padding: 8px 16px; font-size: 17px; cursor: pointer; -webkit-appearance: none; appearance: none; }
+  #aReglages > span { color: #1d2733; }
+  #aAdresse { flex-basis: 100%; text-align: left; font-size: clamp(16px, 1.9vw, 26px); font-weight: 700; color: #1d2733; margin: 0 0 6px; }
+  .choix.actif { background: #2b6aa3; border-color: #2b6aa3; color: #fff; font-weight: 700; }
+  #aChrono { font: 800 clamp(40px, 8vw, 110px) ui-monospace, monospace; text-align: center; color: #7a3e12; margin: 1vh 0; }
+  #aListe { display: grid; gap: 1vh; }
+  .ligne { display: grid; grid-template-columns: 3.2em 64px 1fr 9em 7em; align-items: center; gap: 14px; background: #fff;
+    border-radius: 14px; padding: 6px 14px; font-size: clamp(16px, 2vw, 26px); box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .ligne img { width: 60px; height: 60px; }
+  .rang { font-weight: 800; text-align: center; border-radius: 50%; width: 1.8em; height: 1.8em; line-height: 1.8em; background: #eef1f5; }
+  .r1 .rang { background: #f5b301; } .r2 .rang { background: #c9d1da; } .r3 .rang { background: #cd7f32; color: #fff; }
+  .barre { height: 14px; background: #eef1f5; border-radius: 7px; overflow: hidden; } .barre i { display: block; height: 100%; background: #0f8a3b; }
+  .pts { font-weight: 800; text-align: right; }
+  .absent { opacity: .45; }
+  .podium { display: flex; justify-content: center; align-items: flex-end; gap: 3vw; margin: 3vh 0; }
+  .podium div { text-align: center; font-size: clamp(16px, 2vw, 26px); font-weight: 700; }
+  .podium img { width: clamp(80px, 12vw, 170px); height: auto; }
+  .podium .marche { background: #2b6aa3; color: #fff; border-radius: 10px 10px 0 0; width: clamp(110px, 15vw, 210px); font-size: clamp(30px, 5vw, 64px); }
+  .ar-bas { display: flex; gap: 22px; align-items: center; margin-top: 2vh; color: #6b7785; font-size: 15px; }
+  #btnAide { position: absolute; top: 12px; right: 12px; width: 46px; height: 46px; border-radius: 50%; border: 0;
+    background: #7a3e12; color: #fff; font-size: 24px; font-weight: 700; box-shadow: 0 3px 12px rgba(0,0,0,.25); cursor: pointer; }
+  #notice { position: absolute; top: 66px; right: 12px; width: min(420px, calc(100vw - 24px)); max-height: calc(100vh - 150px); overflow: auto;
+    background: rgba(255,255,255,.97); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.2); color: #1d2733; font-size: 14.5px; line-height: 1.45; padding: 12px 16px; box-sizing: border-box; }
+  #notice[hidden] { display: none; }
+  .nt-tete { display: flex; justify-content: space-between; align-items: center; font-size: 17px; color: #7a3e12; }
+  #fermerAide { border: 0; background: #eef1f5; border-radius: 8px; width: 32px; height: 30px; cursor: pointer; font-size: 15px; }
+  .onglets { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 6px; }
+  .onglets button { border: 1px solid #c9d1db; background: #f6f8fa; border-radius: 999px; padding: 6px 11px; font-size: 13.5px; cursor: pointer; color: #1d2733; }
+  .onglets button.actif { background: #7a3e12; border-color: #7a3e12; color: #fff; font-weight: 600; }
+  #notice section { display: none; } #notice section.actif { display: block; }
+  #notice p { margin: 6px 0; }
+  kbd { background: #eef1f5; border: 1px solid #c9d1db; border-radius: 4px; padding: 0 4px; font-size: 12px; }
+  #paysage { position: absolute; left: 12px; right: 12px; bottom: 76px; background: #7a3e12; color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 15px; text-align: center; box-shadow: 0 3px 12px rgba(0,0,0,.25); }
+  #paysage[hidden] { display: none; }
+  #chargement { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #7a3e12; pointer-events: none; }
+  .ar-court { font-size: 1.6em; font-weight: 700; margin-top: .4em; }
+</style>
+</head>
+<body>
+<div id="chargement">Chargement du plateau…</div>
+<div id="panneau">
+  <div id="entete" title="Afficher / masquer"><h1>Le défi Tipont974</h1><button id="replier" aria-label="Afficher ou masquer">–</button></div>
+  <div id="contenu">
+  <button class="xrbtn" id="btnVR" disabled>Entrer en réalité virtuelle</button>
+  <button class="xrbtn" id="btnAR" disabled>Entrer en réalité mixte (sur ta table)</button>
+  <div id="msg"></div>
+  </div>
+</div>
+<button id="btnInstaller" hidden>📲 Installer</button>
+<div id="astuceIOS" hidden>Pour installer l'application sur l'iPad ou l'iPhone : touche <b>Partager</b> (le carré avec la flèche), puis <b>« Sur l'écran d'accueil »</b>. <button id="fermerIOS" style="float:right;border:0;background:#eef1f5;border-radius:8px;padding:4px 10px;margin-top:6px;cursor:pointer">OK</button></div>
+<button id="btnAide" aria-label="Notice">?</button>
+<button id="btnCompet" aria-label="Tournoi">🏁</button>
+<div id="chrono" hidden></div>
+
+<!-- Panneau tournoi (joueur) -->
+<div id="pCompet" hidden>
+  <div class="nt-tete"><b>🏁 Tournoi</b><button class="fermer" data-f="pCompet">✕</button></div>
+  <div id="cAccueil">
+    <p>Chacun joue sur son appareil (téléphone, ordinateur, tablette, casque) et gagne un maximum de points dans le temps imparti. Chaque défi réussi rapporte les points affichés ; on choisit ses défis sur la pancarte de gauche.</p>
+    <button class="gros vert" id="cRejoindre">Rejoindre une partie</button>
+    <button class="gros bleu" id="cAnimer">Animer une partie (écran du classement)</button>
+  </div>
+  <div id="cCode" hidden>
+    <p>Tape le code affiché sur l'écran de l'animateur :</p>
+    <input id="cSaisie" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
+    <div id="cMoi"></div>
+    <button class="gros vert" id="cValider">Rejoindre</button>
+    <button class="lien" id="cAvatar">Changer d'animal ou de casquette</button>
+  </div>
+  <div id="cAttente" hidden>
+    <p id="cEtat">Connexion…</p>
+    <button class="lien" id="cQuitter">Quitter le tournoi</button>
+  </div>
+</div>
+
+<!-- Écran de l'animateur (à projeter) -->
+<div id="arene" hidden>
+  <div class="ar-haut">
+    <div><div class="ar-titre">Le défi Tipont974 · Tournoi</div>
+      <div class="ar-sous">Flashe le QR code ou ouvre l'adresse, touche 🏁, « Rejoindre », puis tape le code</div></div>
+    <div class="ar-droite">
+      <div id="aQR"></div>
+      <div class="ar-code"><span>Code</span><b id="aCode">····</b></div>
+      <div id="aAdresse"></div>
+    </div>
+  </div>
+  <div id="aReglages">
+    <span>Durée :</span>
+    <button class="choix" data-d="180">3 min</button><button class="choix actif" data-d="300">5 min</button><button class="choix" data-d="600">10 min</button><button class="choix" data-d="900">15 min</button>
+    <span style="margin-left:18px">Chemin Tipont974 :</span>
+    <button class="choix" data-c="1">imposé</button><button class="choix actif" data-c="0">libre</button>
+    <button class="gros vert" id="aLancer">▶ Lancer la partie</button>
+  </div>
+  <div id="aChrono" hidden></div>
+  <div id="aListe"></div>
+  <div class="ar-bas">
+    <span id="aReseau">Connexion…</span>
+    <button class="lien" id="aNouvelle" hidden>Nouvelle partie</button>
+    <button class="lien" id="aFermer">Fermer</button>
+  </div>
+</div>
+<div id="notice" hidden>
+  <div class="nt-tete"><b>Notice</b><button id="fermerAide" aria-label="Fermer">✕</button></div>
+  <div class="onglets">
+    <button data-o="jeu">🧮 Le jeu</button>
+    <button data-o="ordi">🖥️ Ordinateur</button>
+    <button data-o="tablette">📱 Téléphone, tablette</button>
+    <button data-o="casque">🥽 Casque</button>
+    <button data-o="compet">🏁 Tournoi</button>
+  </div>
+  <section data-o="jeu">
+    <p>L'écran annonce un <b>nombre à représenter</b> ou un <b>calcul</b>. Pose sur l'abaque ce qui est demandé et laisse le <b>résultat</b>, échanges faits. Quand c'est juste, c'est gagné !</p>
+    <ul>
+      <li>Les défis suivent les étapes du diaporama <b>« Construire la dizaine »</b>, en trois catégories numérotées :
+        <b>1. Groupement</b> (le <b>plateau de 20</b> : la maison du 10, on met ensemble, le tout et les parties, on gagne, on perd),
+        <b>2. Sachet</b> (le plateau plein devient un <b>paquet de 10</b>, on voit encore les dix),
+        <b>3. Carte dix</b> (la <b>banque</b> échange une pile de 10 cubes contre une carte dix).</li>
+      <li><b>Le chemin Tipont974</b> : un cube par carré, comme sur un dé : bas gauche, bas droite, centre, haut gauche, haut droite, puis la constellation au-dessus. Sur le plateau de 20, la colonne de gauche d'abord.</li>
+      <li><b>Les couleurs</b> : <b>marron</b> pour les cubes posés au départ, <b>jaune</b> pour l'autre partie, <b>bleu</b> quand on gagne, <b>rouge</b> quand on perd. Les cubes qui arrivent ou qui partent sont d'abord <b>posés à part</b>, dans la colonne de droite ; ensuite on regroupe (on complète la colonne des marron), ou, quand on perd, on glisse un rouge sur la colonne des marron : un marron et un rouge s'en vont ensemble.</li>
+      <li><b>Paquet</b> (catégorie 2) ou <b>banque</b> (catégorie 3), en bas à droite sous le plateau : quand le plateau est plein, la toucher range les 10 cubes en un paquet de 10 ou les échange contre une carte dix, posée à gauche. On peut aussi y glisser une pile de 10 cubes.</li>
+      <li><b>Les tas de cubes</b> (au fond) : on y prend les cubes, on y remet ceux qu'on enlève. Dans la catégorie 1, un tas marron et un tas de couleur ; toucher un tas pose un cube : marron dans la colonne de gauche, de couleur à part, à droite.</li>
+      <li><b>J'ai fait 10</b> (catégorie 1, en bas à gauche) : quand tu vois deux constellations de 5 pleines, appuie dessus ; le 10 est entouré. Ensuite seulement, valide.</li>
+      <li><b>✔ Valider</b> (bouton vert, à droite) : quand tu penses avoir fini, appuie dessus. Le jeu ne dit pas avant si c'est juste.</li>
+      <li>⭐ <b>Étoile d'or</b> sans aide, <b>étoile d'argent</b> avec aide. Refais un défi sans aide pour gagner l'or.</li>
+      <li><b>Joueurs</b> : choisis un animal et une couleur de casquette. Chaque joueur garde ses étoiles ; le classement est à droite.</li>
+      <li><b>Mode : bac à sable</b> : abaque libre, gardé en mémoire.</li>
+    </ul>
+  </section>
+  <section data-o="compet">
+    <p><b>Tournoi</b> : chacun joue sur son appareil, avec le même chrono, sans aide.</p>
+    <ul>
+      <li>L'animateur ouvre la page sur l'ordinateur relié au vidéoprojecteur : 🏁 → <b>Animer une partie</b>. Un code de 4 lettres et un QR code s'affichent.</li>
+      <li>Chaque joueur ouvre la page, choisit son animal et sa casquette, puis 🏁 → <b>Rejoindre</b> et tape le code.</li>
+      <li>L'animateur règle la durée et le chemin Tipont974 (imposé ou libre), puis lance.</li>
+      <li>Chaque joueur <b>choisit ses défis</b> sur la pancarte « Défis à gagner » (ou avec ◀ Défi ▶). Chaque défi rapporte les points affichés à côté de son nom.</li>
+      <li><b>Seuls les défis réussis comptent.</b> Si on bloque, on peut changer de défi à tout moment.</li>
+      <li>Il faut une connexion Internet sur chaque appareil (le partage 4G d'un téléphone suffit). Aucun prénom n'est transmis : seulement l'animal et les points.</li>
+    </ul>
+  </section>
+  <section data-o="ordi">
+    <ul>
+      <li><b>Glisser</b> un cube ou une carte dix : le déplacer. Lâché près du plateau, un cube se range sur le carré libre le plus proche.</li>
+      <li><b>Clic</b> sur le tas de cubes : un cube va directement sur le prochain carré du plateau.</li>
+      <li><b>Clic sur la banque</b> quand le plateau est plein : échange des 10 cubes contre une carte dix. Glisser une carte dix sur la banque : elle donne 10 cubes.</li>
+      <li>Pour enlever un cube : le glisser sur le <b>tas</b>, ou touche <kbd>Suppr</kbd> en le survolant.</li>
+      <li>Glisser le fond : tourner la vue ; molette : zoomer. En bas à droite : <b>Vue de dessus</b> et <b>Recadrer</b>.</li>
+      <li><b>Installer</b> (Chrome, Edge) : bouton vert « Installer » en haut. L'application marche ensuite sans Internet (sauf le tournoi).</li>
+    </ul>
+  </section>
+  <section data-o="tablette">
+    <ul>
+      <li>La <b>vue de dessus</b> est la plus pratique sur téléphone (bouton en bas à droite).</li>
+      <li>Tiens le téléphone <b>en paysage</b> : on voit mieux le plateau.</li>
+      <li><b>Touche le tas</b> de cubes : un cube va sur le prochain carré du plateau.</li>
+      <li><b>Touche la banque</b> quand le plateau est plein : 10 cubes contre une carte dix. Glisse une carte dix sur la banque pour avoir 10 cubes.</li>
+      <li><b>Fais glisser</b> un cube ou une carte avec le doigt (elle se tient un peu au-dessus du doigt). Pour enlever un cube, glisse-le sur le tas.</li>
+      <li>Un doigt sur le fond : tourner la vue ; deux doigts : zoomer. <b>Recadrer</b> si la vue est perdue.</li>
+      <li><b>Installer</b> : sur Android, bouton vert « Installer » ; sur iPhone et iPad, Partager → « Sur l'écran d'accueil ».</li>
+    </ul>
+  </section>
+  <section data-o="casque">
+    <ul>
+      <li>Ouvre la page dans le navigateur du Quest, puis <b>Entrer en réalité mixte</b> (le plateau sur ta vraie table) ou <b>en réalité virtuelle</b>.</li>
+      <li><b>Pince</b> pouce + index (ou gâchette) tout près d'un cube ou d'une carte pour l'attraper ; relâche pour le poser.</li>
+      <li>De loin : vise avec le rayon et pince.</li>
+      <li>Appuie du <b>bout de l'index</b> sur les boutons du plateau.</li>
+      <li>Attrape le <b>bord du plateau</b> pour le déplacer ; bouton <b>Recentrer</b> pour le ramener devant toi.</li>
+    </ul>
+  </section>
+</div>
+<div id="paysage" hidden>📱↻ Tourne ton téléphone en paysage pour mieux voir le plateau.</div>
+<div id="vues"><button id="btnVue">Vue de dessus</button><button id="btnCadre">Recadrer</button></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
+import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
+
+/* ==================================================================
+   Défis sur Tipont974, comme en classe : le plateau des unités (deux
+   constellations de 5), la zone des dizaines (cartes dix), la banque
+   (10 cubes contre une carte dix, une carte dix contre 10 cubes) et le tas.
+   but : le nombre à laisser sur l'abaque (forme finale, échanges faits).
+   depart : { d : cartes dix posées, u : cubes posés, ub : les ub derniers
+   cubes sont bleus, panier : cubes bleus à ajouter }.
+   retrait : on enlève, les cubes restants peuvent être les derniers du chemin.
+   ================================================================== */
+const NIVEAUX = [
+  // 1. Groupement : le plateau de 20, cubes marron et de couleur (séances 1 à 4)
+  // type : 'reunion' (la couleur d'abord à part, à droite, puis on regroupe), 'deux' (deux couleurs qui font 10),
+  //        'tout' (on complète en jaune jusqu'au tout), 'perte' (rouges à part, puis un marron et un rouge s'en vont ensemble)
+  { nom: '4 et 3', monde: 1, type: 'reunion', grand: '4 + 3', but: 7, pts: 1, depart: { u: 4, panier: 3 }, pc: 'jaune',
+    sous: '4 marron à gauche, 3 jaunes à part à droite, puis regroupe pour faire 5 et 2.', bravo: '5 et 2, c’est 7. 4 + 3 = 7' },
+  { nom: '7 et 3', monde: 1, type: 'reunion', grand: '7 + 3', but: 10, pts: 2, depart: { u: 7, panier: 3 }, pc: 'jaune',
+    sous: 'La maison du 10 : 7 marron à gauche, 3 jaunes à part à droite, puis regroupe.' },
+  { nom: '8 et 3', monde: 1, type: 'reunion', grand: '8 + 3', but: 11, pts: 2, depart: { u: 8, panier: 3 }, pc: 'jaune',
+    sous: '8 marron à gauche, 3 jaunes à droite, puis regroupe pour faire 10.', bravo: '10 et 1, c’est 11. 8 + 3 = 11' },
+  { nom: '6 et 7', monde: 1, type: 'reunion', sansRegrouper: true, grand: '6 + 7', but: 13, pts: 2, depart: { u: 6, panier: 7 }, pc: 'jaune',
+    sous: '6 marron à gauche, 7 jaunes à droite. Les 5 du bas font 10 ; regroupe le 1 et le 2.', bravo: '5 et 5 font 10, 1 et 2 font 3 : 6 + 7 = 13' },
+  { nom: '8 et 5', monde: 1, type: 'reunion', grand: '8 + 5', but: 13, pts: 2, depart: { u: 8, panier: 5 }, pc: 'jaune',
+    sous: '8 marron à gauche, 5 jaunes à droite, puis regroupe pour faire 10.', bravo: '10 et 3, c’est 13. 8 + 5 = 13' },
+  { nom: '8 en tout', monde: 1, type: 'tout', grand: '3 + ? = 8', but: 8, pts: 2, depart: { u: 3 }, pc: 'jaune',
+    sous: 'Le tout et les parties : 3 marron, 8 cubes en tout. Combien de jaunes ?', bravo: '3 + 5 = 8 : il y a 5 jaunes' },
+  { nom: '15 en tout', monde: 1, type: 'tout', grand: '8 + ? = 15', but: 15, pts: 3, depart: { u: 8 }, pc: 'jaune',
+    sous: 'Le tout et les parties : 8 marron, 15 cubes en tout. Combien de jaunes ?', bravo: '8 et 2, c’est 10 ; encore 5 : 7 jaunes. 8 + 7 = 15' },
+  { nom: 'On gagne 3', monde: 1, type: 'reunion', grand: '6 + 3', but: 9, pts: 2, depart: { u: 6, panier: 3 }, pc: 'bleu',
+    sous: 'On gagne 3 : 6 marron à gauche, 3 bleus à part à droite, puis ajoute-les.' },
+  { nom: 'On gagne 4', monde: 1, type: 'reunion', grand: '8 + 4', but: 12, pts: 3, depart: { u: 8, panier: 4 }, pc: 'bleu',
+    sous: 'On gagne 4 : 8 marron à gauche, 4 bleus à part à droite, puis regroupe.', bravo: 'D’abord 2 : 10 ; encore 2. 8 + 4 = 12' },
+  { nom: 'On perd 4', monde: 1, type: 'perte', grand: '9 − 4', but: 5, pts: 3, depart: { u: 9, panier: 4 }, pc: 'rouge',
+    sous: 'On perd 4 : 9 marron à gauche, 4 rouges à part à droite. Un marron et un rouge partent ensemble.' },
+  { nom: 'On perd 3', monde: 1, type: 'perte', grand: '9 − 3', but: 6, pts: 3, depart: { u: 9, panier: 3 }, pc: 'rouge',
+    sous: 'On perd 3 : 9 marron à gauche, 3 rouges à part à droite. Un marron et un rouge partent ensemble.' },
+  // 2. Sachet : les paquets de 10 (séance 5) ; on répond en paquets de 10 et jetons seuls, sans écrire le nombre
+  { nom: '1 paquet et 6 seuls', monde: 2, grand: '1 paquet de 10 et 6 jetons seuls', but: 16, pts: 3, depart: {},
+    sous: 'Prépare-les : 10 jetons sur le plateau, puis « Paquet », et les jetons seuls.' },
+  { nom: 'Jetons en vrac (1)', monde: 2, grand: 'Des jetons en vrac', but: 17, pts: 3, depart: { vrac: 17 },
+    sous: 'Fais des paquets de 10 : combien de paquets, combien de jetons seuls ?', bravo: '1 paquet de 10 et 7 jetons seuls' },
+  { nom: '2 paquets et 3 seuls', monde: 2, grand: '2 paquets de 10 et 3 jetons seuls', but: 23, pts: 3, depart: {},
+    sous: 'Prépare-les : 10 jetons sur le plateau, un paquet, et on recommence.' },
+  { nom: 'Jetons en vrac (2)', monde: 2, grand: 'Des jetons en vrac', but: 24, pts: 4, depart: { vrac: 24 },
+    sous: 'Fais des paquets de 10 : combien de paquets, combien de jetons seuls ?', bravo: '2 paquets de 10 et 4 jetons seuls' },
+  // 3. Carte dix : la banque échange une pile de 10 jetons contre une carte dix (séance 6)
+  { nom: '1 paquet et 9 seuls', monde: 3, grand: '1 paquet de 10 et 9 jetons seuls', but: 19, pts: 3, depart: {},
+    sous: 'Prépare-le sur l’abaque : tout passe par la banque.' },
+  { nom: '13 jetons en vrac', monde: 3, grand: 'Des jetons en vrac', but: 13, pts: 3, depart: { vrac: 13 },
+    sous: '10 jetons sur le plateau, ils vont à la banque, elle donne une carte dix.', bravo: '1 paquet de 10 et 3 jetons seuls' },
+  { nom: '2 paquets et 7 seuls', monde: 3, grand: '2 paquets de 10 et 7 jetons seuls', but: 27, pts: 4, depart: {},
+    sous: 'Prépare-les sur l’abaque, en passant par la banque.' },
+  { nom: '3 paquets et 8 seuls', monde: 3, grand: '3 paquets de 10 et 8 jetons seuls', but: 38, pts: 5, depart: {},
+    sous: 'Prépare-les sur l’abaque, en passant par la banque.' },
+];
+// Les trois catégories, numérotées comme dans le diaporama (« Construire la dizaine »)
+const MONDES = { 1: '1. Groupement · le plateau de 20', 2: '2. Sachet · les paquets de 10', 3: '3. Carte dix · la banque' };
+const MONDES_COURT = { 1: 'Groupement', 2: 'Sachet', 3: 'Carte dix' };
+const COUL_MONDE = { 1: '#8b5a2b', 2: '#3c8d3f', 3: '#1f6fb5' };
+// numéro d'un défi dans sa catégorie : « 2.3 »
+const numDefi = k => { const m = NIVEAUX[k].monde; return `${m}.${NIVEAUX.slice(0, k + 1).filter(n => n.monde === m).length}`; };
+const mondeCourant = () => (state.jeu && !state.choix ? NIVEAUX[state.niveau].monde : 3);
+// vocabulaire selon la catégorie (pas de « dizaine » : paquet de 10, puis carte dix)
+const VOC = () => mondeCourant() === 2
+  ? { un: 'un paquet de 10', des: 'paquets de 10', lieu: 'Paquet' }
+  : { un: 'une carte dix', des: 'cartes dix', lieu: 'la banque' };
+const NOMS_COL = { d: 'dizaines', u: 'unités' };
+
+/* ------------------------------------------------------------------
+   Réglages
+   ------------------------------------------------------------------ */
+const U = 0.03;              // unité du plateau : 3 cm
+const TOL = 0.02;
+const STORE = 'tipont974-xr-v2';
+const VERT = '#8b5a2b', BLEU = '#1f6fb5', JAUNE = '#e8b923';   // marron (posés), bleu (on gagne), jaune (l’autre partie)
+const ROUGE = '#c0392b';
+const COUL_PANIER = { jaune: JAUNE, bleu: BLEU, rouge: ROUGE };
+const NOM_COUL = { [VERT]: 'marron', [JAUNE]: 'jaune', [BLEU]: 'bleu', [ROUGE]: 'rouge' };
+const CUBE = 0.95;           // arête d'un cube (en U)
+const CARTE = { w: 2.5, h: 0.16, d: 5.2 };   // carte dix (en U)
+
+let compet = null;        // tournoi, côté joueur
+let arene = null;         // tournoi, côté animateur
+const state = { toutVu: false, bravoTxt: '', dixVu: false, etape1: false, jeu: true, niveau: 0, indices: 0, aide: false, aides: [], reussis: {}, choix: false, joueur: null, chemin: true, lecture: false };
+
+/* ------------------------------------------------------------------
+   Rendu, scène, caméra
+   ------------------------------------------------------------------ */
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+document.body.appendChild(renderer.domElement);
+document.getElementById('chargement').remove();
+
+const scene = new THREE.Scene();
+const FOND = new THREE.Color('#e6e0d4');
+scene.background = FOND;
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 50);
+const VUES = {
+  '3d':     { pos: new THREE.Vector3(0, 1.6, 0.95), cible: new THREE.Vector3(0, 0.94, -0.16) },
+  'dessus': { pos: new THREE.Vector3(0, 1.9, 0.62), cible: new THREE.Vector3(0, 0.8, -0.12) },
+};
+let vue = '3d';
+camera.position.copy(VUES[vue].pos);
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.target.copy(VUES[vue].cible);
+orbit.enableDamping = true;
+orbit.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8e7a, 1.7));
+const soleil = new THREE.DirectionalLight(0xffffff, 1.9);
+soleil.castShadow = true;
+soleil.shadow.mapSize.set(1024, 1024);
+Object.assign(soleil.shadow.camera, { left: -0.7, right: 0.7, top: 0.7, bottom: -0.7, near: 0.2, far: 4 });
+soleil.shadow.bias = -0.0005;
+scene.add(soleil, soleil.target);
+
+const decor = new THREE.Group();
+const sol = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshStandardMaterial({ color: '#cbc2b1', roughness: 1 }));
+sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true;
+decor.add(sol);
+const gridSol = new THREE.GridHelper(10, 20, 0xb3a994, 0xbfb6a3); gridSol.position.y = 0.001;
+decor.add(gridSol);
+scene.add(decor);
+
+/* ------------------------------------------------------------------
+   Utilitaires
+   ------------------------------------------------------------------ */
+function texteTexture(lignes, { w = 512, h = 128, fond = null, couleur = '#222', taille = 64, gras = true } = {}) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d');
+  if (fond) { g.fillStyle = fond; g.fillRect(0, 0, w, h); }
+  g.fillStyle = couleur;
+  g.font = `${gras ? 'bold ' : ''}${taille}px system-ui, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const L = Array.isArray(lignes) ? lignes : [lignes];
+  const pas = h / L.length;
+  L.forEach((s, k) => {
+    let t = taille;   // réduit la police si le texte est trop large
+    while (t > 12 && g.measureText(s).width > w * 0.92) { t -= 2; g.font = `${gras ? 'bold ' : ''}${t}px system-ui, sans-serif`; }
+    g.fillText(s, w / 2, pas * (k + 0.5));
+    g.font = `${gras ? 'bold ' : ''}${taille}px system-ui, sans-serif`;
+  });
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+const sansRaycast = o => { o.raycast = () => {}; return o; };
+function arrondi(g, x, y, w, h, r) {
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+// police réduite jusqu'à ce que le texte tienne dans la largeur
+function ajuster(g, texte, taille, largeur, gras = 'bold ') {
+  let t = taille; g.font = `${gras}${t}px system-ui, sans-serif`;
+  while (t > 14 && g.measureText(texte).width > largeur) { t -= 2; g.font = `${gras}${t}px system-ui, sans-serif`; }
+  return t;
+}
+
+// Sons (WebAudio), créés au premier geste de l'utilisateur
+let audio = null;
+function initAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} }
+function clic() {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = 'square'; o.frequency.value = 900;
+  g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.07);
+}
+function toc() {   // petit bruit de bois quand on pose
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.05);
+  g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.09);
+}
+function carillon() {
+  if (!audio) return;
+  const t0 = audio.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0 + k * 0.12);
+    g.gain.exponentialRampToValueAtTime(0.25, t0 + k * 0.12 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + k * 0.12 + 0.5);
+    o.connect(g).connect(audio.destination);
+    o.start(t0 + k * 0.12); o.stop(t0 + k * 0.12 + 0.55);
+  });
+}
+addEventListener('pointerdown', initAudio);
+
+/* ------------------------------------------------------------------
+   Plateau (repère : x vers la droite, z vers l'utilisateur, y vers le haut)
+   ------------------------------------------------------------------ */
+const plateau = new THREE.Group();
+plateau.position.set(0, 0.8, -0.04);
+scene.add(plateau);
+
+const xMin = -19 * U, xMax = 19 * U, zMin = -12 * U, zMax = 11 * U;
+const dalle = new THREE.Mesh(
+  new THREE.BoxGeometry(xMax - xMin, 0.02, zMax - zMin),
+  new THREE.MeshStandardMaterial({ color: '#b98a57', roughness: 0.85 })
+);
+dalle.position.set(0, -0.0101, (zMin + zMax) / 2);
+dalle.receiveShadow = true; dalle.castShadow = true;
+plateau.add(dalle);
+const dalleHalf = new THREE.Vector3((xMax - xMin) / 2, 0.01, (zMax - zMin) / 2);
+
+function zone(x0, x1, z0, z1, couleur, texte, largeurTexte = 6) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * U, 0.003, (z1 - z0) * U),
+    new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.8 }));
+  m.position.set((x0 + x1) / 2 * U, 0.0015, (z0 + z1) / 2 * U);
+  m.receiveShadow = true;
+  plateau.add(sansRaycast(m));
+  if (texte) {
+    const w = largeurTexte * U;
+    const lab = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4),
+      new THREE.MeshBasicMaterial({ map: texteTexture(texte, { couleur: 'rgba(255,255,255,0.9)', taille: 76 }), transparent: true, depthWrite: false }));
+    lab.rotation.set(-Math.PI / 2, 0, 0);
+    lab.position.set(texte === 'Panier' ? (x1 - largeurTexte / 2 - 0.3) * U : (x0 + x1) / 2 * U, 0.0034, (z0 + z1) / 2 * U);
+    plateau.add(sansRaycast(lab));
+  }
+  return m;
+}
+// Banque (coin arrière droit) : 10 cubes contre une carte dix, et inversement
+const BANQUE = { x0: 4.4, x1: 12.4, z0: 7.7, z1: 10.6 };   // en bas à droite, sous le plateau blanc
+const zoneBanque = zone(BANQUE.x0, BANQUE.x1, BANQUE.z0, BANQUE.z1, '#2f6b4f', null);
+zoneBanque.raycast = THREE.Mesh.prototype.raycast; zoneBanque.userData.isBanque = true;
+const labBanque = etiquette('Banque', 9.9, 9.15, 4.2), labPaquet = etiquette('Paquet', 9.9, 9.15, 4.2);
+// Tas de cubes (au fond, au centre) : on y prend des cubes, on y remet ceux qu'on enlève
+const TAS = { x0: -7, x1: 6, z0: -11.7, z1: -8.6 };
+zone(TAS.x0, TAS.x1, TAS.z0, TAS.z1, '#8f6a43', null);
+const labTasC = etiquette('Tas de cubes', -3.4, -10.15, 5.4), labTasJ = etiquette('Tas de jetons', -3.4, -10.15, 5.4);
+const PANIER = { x0: -13.4, x1: 13.4, z0: 7.6, z1: 10.6 };
+function etiquette(texte, x, z, w) {
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(w * U, w * U / 4),
+    new THREE.MeshBasicMaterial({ map: texteTexture(texte, { couleur: 'rgba(255,255,255,0.92)', taille: 76 }), transparent: true, depthWrite: false }));
+  lab.rotation.set(-Math.PI / 2, 0, 0); lab.position.set(x * U, 0.0034, z * U);
+  plateau.add(sansRaycast(lab));
+  return lab;
+}
+
+/* ------------------------------------------------------------------
+   L'abaque Tipont974 : tapis dessiné (texture canvas) et emplacements
+   ------------------------------------------------------------------ */
+const TAP = { x0: -12.5, x1: 12.5, z0: -8.3, z1: 7.1 };
+const PXU = 80;   // pixels par unité sur le tapis
+const tapisCanvas = document.createElement('canvas');
+tapisCanvas.width = (TAP.x1 - TAP.x0) * PXU; tapisCanvas.height = Math.round((TAP.z1 - TAP.z0) * PXU);
+const tapisTex = new THREE.CanvasTexture(tapisCanvas); tapisTex.colorSpace = THREE.SRGBColorSpace; tapisTex.anisotropy = 8;
+const tapis = new THREE.Mesh(new THREE.PlaneGeometry((TAP.x1 - TAP.x0) * U, (TAP.z1 - TAP.z0) * U),
+  new THREE.MeshStandardMaterial({ map: tapisTex, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1 }));
+tapis.rotation.x = -Math.PI / 2;
+tapis.position.set((TAP.x0 + TAP.x1) / 2 * U, 0.0006, (TAP.z0 + TAP.z1) / 2 * U);
+tapis.receiveShadow = true;
+plateau.add(sansRaycast(tapis));
+
+// plateau des unités : deux constellations de 5 (dé), 1 à 5 en bas (près de soi), 6 à 10 au-dessus
+const TP = { p: 1.25, g: 1.5, cote: 1.12, x: 6 };
+const ORDRE_DE = [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]];   // chemin : bas gauche, bas droite, centre, haut gauche, haut droite
+// zone des dizaines : 4 places pour des cartes dix, côte à côte
+const DZ = { x: [-10.4, -7.6, -4.8, -2.0], z: 0 };
+const plat = { type: 't', cols: ['d', 'u'] };
+const vingt = () => mondeCourant() === 1;
+const C20 = [-2.2, 4.2];   // x des deux colonnes du plateau de 20
+const nbPlaces = col => col === 'u' ? (vingt() ? 20 : 10) : col === 'd' ? DZ.x.length : 10;
+function placeXZ(col, i) {   // centre d'une place, en unités U
+  if (col === 'u') {
+    const c = Math.floor((i % 10) / 5), [a, b] = ORDRE_DE[i % 5];
+    const cz = (3 * TP.p + TP.g) / 2 * (c === 0 ? 1 : -1);
+    const x0 = vingt() ? C20[Math.floor(i / 10)] : TP.x;
+    return { x: x0 + a * TP.p, z: cz + b * TP.p };
+  }
+  if (col === 'd') return { x: DZ.x[i], z: DZ.z };
+  return { x: 6.0, z: 9.15 };   // 'b' : la pile de la banque
+}
+// le sachet (catégorie 2) : un vrai paquet en 3D, transparent, avec ses 10 cubes dedans
+const SACHET = { w: 2.4, h: 1.75, d: 3.0, c: 0.78 };
+const hauteurPiece = k => (k === 'cube' ? (jetons() ? JETON.h : CUBE) : mondeCourant() === 2 ? SACHET.h : CARTE.h) * U / 2;
+
+// dessin d'une carte dix : les 10 carrés noirs en deux constellations, comme sur le plateau plein
+function dessinerCarteDix(g, x, y, w, h, noir = '#1b1b1b') {
+  const p = w * 0.28, c = w * 0.2;
+  [h * 0.27, h * 0.73].forEach(cy => ORDRE_DE.forEach(([a, b]) => {
+    g.fillStyle = noir; g.fillRect(x + w / 2 + a * p - c / 2, y + cy + b * p - c / 2, c, c);
+  }));
+}
+function dessinerTapis() {
+  const g = tapisCanvas.getContext('2d'), W = tapisCanvas.width, H = tapisCanvas.height;
+  const X = x => (x - TAP.x0) * PXU, Z = z => (z - TAP.z0) * PXU;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#fbfaf6'; arrondi(g, 4, 4, W - 8, H - 8, 40); g.fill();
+  g.lineWidth = 6; g.strokeStyle = '#7d8b99'; g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#1d2733'; g.font = 'bold 66px system-ui, sans-serif';
+  const m = mondeCourant();
+  if (m === 1) g.fillText('plateau de 20', X(1), Z(-6.6));
+  else { g.fillText('paquets de 10', X(-6.2), Z(-6.6)); g.fillText('jetons seuls', X(TP.x), Z(-6.6)); }
+  g.fillStyle = '#5b6672'; g.font = 'bold 40px system-ui, sans-serif';
+  g.fillText('Tipont974', X(0.6), Z(-7.6));
+  // places des cartes dix
+  for (const x of (m === 3 ? DZ.x : [])) {
+    g.setLineDash([16, 12]); g.lineWidth = 4; g.strokeStyle = '#9aa5b1';
+    g.strokeRect(X(x - CARTE.w / 2), Z(DZ.z - CARTE.d / 2), CARTE.w * PXU, CARTE.d * PXU); g.setLineDash([]);
+    dessinerCarteDix(g, X(x - CARTE.w / 2), Z(DZ.z - CARTE.d / 2), CARTE.w * PXU, CARTE.d * PXU, m === 2 ? '#eadccd' : '#e3e7eb');
+  }
+  // plateau des unités (de 20 en catégorie 1)
+  for (let i = 0; i < nbPlaces('u'); i++) {
+    const p = placeXZ('u', i), c = TP.cote * PXU;
+    g.fillStyle = '#ffffff'; g.fillRect(X(p.x) - c / 2, Z(p.z) - c / 2, c, c);
+    g.lineWidth = 5; g.strokeStyle = '#2a2a2a'; g.strokeRect(X(p.x) - c / 2, Z(p.z) - c / 2, c, c);
+  }
+  if (m !== 1) { g.strokeStyle = '#c3cad2'; g.lineWidth = 4; g.setLineDash([18, 14]); }
+  else g.strokeStyle = 'rgba(0,0,0,0)';
+  g.beginPath(); g.moveTo(X(1.2), Z(-5.6)); g.lineTo(X(1.2), Z(6.6)); g.stroke(); g.setLineDash([]);
+  tapisTex.needsUpdate = true;
+}
+
+/* ------------------------------------------------------------------
+   Pièces : cubes et cartes dix
+   ------------------------------------------------------------------ */
+const geoCube = new RoundedBoxGeometry(CUBE * U, CUBE * U, CUBE * U, 2, 0.003);
+// catégories 2 et 3 : des jetons ronds, comme en classe
+const JETON = { r: 0.44, h: 0.3 };
+const jetons = () => mondeCourant() >= 2;
+const geoJeton = new THREE.CylinderGeometry(JETON.r * U, JETON.r * U, JETON.h * U, 28);
+const geoPetitJeton = new THREE.CylinderGeometry(0.34 * U, 0.34 * U, 0.24 * U, 20);
+const edgeCube = new THREE.EdgesGeometry(new THREE.BoxGeometry(CUBE * U, CUBE * U, CUBE * U));
+const geoCarte = new THREE.BoxGeometry(CARTE.w * U, CARTE.h * U, CARTE.d * U);
+const geoSachet = new RoundedBoxGeometry(SACHET.w * U, SACHET.h * U, SACHET.d * U, 3, 0.006);
+const edgeSachet = new THREE.EdgesGeometry(new THREE.BoxGeometry(SACHET.w * U, SACHET.h * U, SACHET.d * U));
+const geoPetitCube = new RoundedBoxGeometry(SACHET.c * U, SACHET.c * U, SACHET.c * U, 2, 0.002);
+// 10 cubes dans le sachet : 6 en bas (2 × 3), 4 au-dessus (2 × 2), un peu de travers
+const POS_SACHET = [[-1, 0, -1], [1, 0, -1], [-1, 0, 0], [1, 0, 0], [-1, 0, 1], [1, 0, 1], [-1, 1, -0.5], [1, 1, -0.5], [-1, 1, 0.5], [1, 1, 0.5]];
+function creerSachet() {
+  const sac = new THREE.MeshStandardMaterial({ color: '#d8ecf5', transparent: true, opacity: 0.32, roughness: 0.15, metalness: 0, depthWrite: false });
+  const p = new THREE.Mesh(geoSachet, sac);
+  p.renderOrder = 2;
+  const c = SACHET.c * U, mc = new THREE.MeshStandardMaterial({ color: VERT, roughness: 0.5 });
+  for (let k = 0; k < 10; k++) {
+    const q = new THREE.Mesh(geoPetitJeton, mc), col = k % 2, n = Math.floor(k / 2);
+    q.position.set((col ? 0.42 : -0.42) * U + ((k * 7) % 3 - 1) * 0.0004, -SACHET.h * U / 2 + 0.12 * U + 0.0008 + n * 0.25 * U, ((k * 5) % 3 - 1) * 0.5 * U);
+    p.add(sansRaycast(q));
+  }
+  p.add(sansRaycast(new THREE.LineSegments(edgeSachet, new THREE.LineBasicMaterial({ color: '#7fa6b8', transparent: true, opacity: 0.7 }))));
+  // le lien rouge qui ferme le sachet, au fond
+  const lien = new THREE.Mesh(new THREE.TorusGeometry(0.28 * U, 0.07 * U, 8, 16), new THREE.MeshStandardMaterial({ color: ROUGE, roughness: 0.5 }));
+  lien.position.set(0, SACHET.h * U / 2, -SACHET.d * U / 2 + 0.3 * U); lien.rotation.x = Math.PI / 2;
+  p.add(sansRaycast(lien));
+  p.userData.matPrincipal = sac; p.userData.sachet = true;
+  return p;
+}
+const texCarte = (() => {
+  const cv = document.createElement('canvas'); cv.width = 250; cv.height = 520;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 250, 520);
+  g.lineWidth = 8; g.strokeStyle = '#555'; g.strokeRect(4, 4, 242, 512);
+  dessinerCarteDix(g, 0, 0, 250, 520);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+})();
+// le sachet (catégorie 2) : on voit encore les dix cubes à travers
+const texSachet = (() => {
+  const cv = document.createElement('canvas'); cv.width = 250; cv.height = 520;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#e9f1f5'; g.fillRect(0, 0, 250, 520);
+  g.fillStyle = 'rgba(160,190,205,0.55)'; g.fillRect(0, 0, 250, 46);
+  g.lineWidth = 6; g.strokeStyle = '#8fb0c0'; g.strokeRect(4, 4, 242, 512);
+  g.strokeStyle = '#c0392b'; g.lineWidth = 8; g.beginPath(); g.moveTo(40, 34); g.lineTo(210, 34); g.stroke();
+  dessinerCarteDix(g, 0, 20, 250, 500, '#8b5a2b');
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+})();
+let texDix = texCarte;
+const matCarteCote = new THREE.MeshStandardMaterial({ color: '#d9dde2', roughness: 0.6 });
+function creerPiece(k, v = 1, couleur = VERT) {
+  let p;
+  if (k === 'cube' && jetons()) {
+    p = new THREE.Mesh(geoJeton, new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.4 }));
+  } else if (k === 'cube') {
+    p = new THREE.Mesh(geoCube, new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.45 }));
+    p.add(sansRaycast(new THREE.LineSegments(edgeCube, new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }))));
+  } else if (mondeCourant() === 2) {
+    p = creerSachet();
+  } else {
+    // la face du dessus (indice 2) porte le dessin ; le matériau principal sert au surlignage
+    const dessus = new THREE.MeshStandardMaterial({ map: texDix, roughness: 0.55 });
+    p = new THREE.Mesh(geoCarte, [matCarteCote, matCarteCote, dessus, matCarteCote, matCarteCote, matCarteCote]);
+    p.userData.matPrincipal = dessus;
+  }
+  p.castShadow = true; p.receiveShadow = true;
+  p.userData = { ...p.userData, isPiece: true, k, v, couleur, place: null };
+  return p;
+}
+const matDe = p => p.userData.matPrincipal || p.material;
+const pieces = [];
+const distributeurs = [];
+const groupeDistrib = new THREE.Group(); plateau.add(groupeDistrib);
+let formeTas = null;
+function construireDistributeurs() {
+  if (distributeurs.length && formeTas === jetons()) return;
+  for (const d of distributeurs) d.removeFromParent();
+  distributeurs.length = 0; formeTas = jetons();
+  // le tas de cubes (ou de jetons) : toucher l'un d'eux en donne un nouveau
+  const h = 2 * hauteurPiece('cube');
+  [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [0.5, 1, 0], [1.5, 1, 0], [2.5, 1, 0], [1, 2, 0], [2, 2, 0], [1.5, 3, 0],
+   [0.5, 0, 1], [1.5, 0, 1], [2.5, 0, 1], [1, 1, 1], [2, 1, 1]]
+    .forEach(([x, e, r]) => {
+      const p = creerPiece('cube'); p.userData.distributeur = true;
+      p.position.set((1.3 + x * 1.0) * U, h / 2 + e * h, (-10.7 + r * 1.05) * U); p.userData.x0 = 1.3 + x;
+      groupeDistrib.add(p); distributeurs.push(p);
+    });
+  // second tas (catégorie 1) : les cubes de couleur (jaunes, bleus ou rouges), à gauche du tas marron
+  [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0.5, 1, 0], [1.5, 1, 0], [1, 2, 0], [0.5, 0, 1], [1.5, 0, 1], [1, 1, 1]]
+    .forEach(([x, e, r]) => {
+      const p = creerPiece('cube', 1, JAUNE); p.userData.distributeur = true; p.userData.tas2 = true;
+      p.position.set((-5.6 + x * 1.0) * U, h / 2 + e * h, (-10.7 + r * 1.05) * U); p.userData.x0 = -5.6 + x;
+      groupeDistrib.add(p); distributeurs.push(p);
+    });
+}
+
+/* --- Géométrie dans le repère du plateau --- */
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+const dans = (Z, x, z) => x > Z.x0 && x < Z.x1 && z > Z.z0 && z < Z.z1;
+function colonneEn(x, z) {
+  if (vingt()) return x > -5.6 && x < 7.6 && Math.abs(z) < 5.6 ? 'u' : null;
+  if (x > 1.4 && x < 10.4 && Math.abs(z) < 5.6) return 'u';
+  if (x > -12.3 && x < 0.6 && Math.abs(z) < 4.2) return 'd';
+  return null;
+}
+function placeOccupee(col, i, sauf) {
+  return pieces.some(o => o !== sauf && o.parent === plateau && o.userData.place && o.userData.place.col === col && o.userData.place.i === i);
+}
+function placeLibreProche(col, x, z, sauf) {
+  let best = -1, bd = Infinity;
+  for (let i = 0; i < nbPlaces(col); i++) {
+    if (placeOccupee(col, i, sauf)) continue;
+    const p = placeXZ(col, i), d = (p.x - x) ** 2 + (p.z - z) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+const premiereLibre = (col, sauf) => { for (let i = 0; i < nbPlaces(col); i++) if (!placeOccupee(col, i, sauf)) return i; return -1; };
+function placerSur(p, col, i) {
+  const q = placeXZ(col, i);
+  p.userData.place = { col, i };
+  if (col === 'u' && i >= 10) p.userData.aPart = true;
+  p.userData.vrac = false;
+  p.position.set(q.x * U, hauteurPiece(p.userData.k) + (col === 'b' ? i * 2 * hauteurPiece('cube') : 0), q.z * U);
+  p.quaternion.identity();
+}
+function placerLibre(p, x, z) {
+  p.userData.place = null;
+  const cx = THREE.MathUtils.clamp(Math.round(x * 2) / 2, -18.5, 18.5), cz = THREE.MathUtils.clamp(Math.round(z * 2) / 2, -11.5, 10.5);
+  p.position.set(cx * U, hauteurPiece(p.userData.k), cz * U);
+}
+let annonce = null;   // message ponctuel (échange à la banque…) affiché à la place du message de vérification
+function poser(p, silencieux = false) {
+  p.quaternion.identity();
+  const x = p.position.x / U, z = p.position.z / U;
+  const cube = p.userData.k === 'cube';
+  if (zoneBanque.visible && dans(BANQUE, x, z)) {
+    if (cube) {
+      const i = premiereLibre('b', p);
+      if (i < 0) { supprimer(p); return; }
+      placerSur(p, 'b', i);
+      if (pileBanque().length >= 10) { echangerPile(); return; }
+    } else { rendreCarte(p); return; }
+  } else if (dans(TAS, x, z)) {
+    if (cube && vingt() && p.userData.couleur === ROUGE) {
+      const i = premiereLibre2(p);
+      if (i >= 0) placerSur(p, 'u', i); else placerLibre(p, x, z + 4);
+      annonce = { t: 'Un rouge part avec un marron : glisse-le sur la colonne des marron.', c: '#c26a00' };
+      toc(); changement(); return;
+    }
+    if (cube) { supprimer(p); toc(); return; }
+    // une carte dix ne va pas dans le tas : elle retourne chez les dizaines
+    const i = premiereLibre('d', p);
+    if (i >= 0) placerSur(p, 'd', i); else placerLibre(p, x, z + 4);
+    annonce = { t: mondeCourant() === 2 ? 'Un paquet de 10 ne va pas dans le tas.' : 'Une carte dix se rend à la banque, pas au tas.', c: '#c26a00' };
+  } else if (vingt() && cube && p.userData.couleur === ROUGE && colonneEn(x, z) === 'u' && x < 1) {
+    if (p.userData.aPart) { perdrePaire(p); return; }
+    const i = premiereLibre2(p);
+    if (i >= 0) placerSur(p, 'u', i); else placerLibre(p, x, z);
+    annonce = { t: 'D’abord, pose les rouges à part, dans la colonne de droite.', c: '#c26a00' };
+  } else {
+    const col = colonneEn(x, z);
+    const bonne = col && ((col === 'u') === cube);
+    // glisser : le cube va sur le carré libre le plus proche de l'endroit où on le lâche (toucher un tas suit le chemin)
+    const i = bonne ? placeLibreProche(col, x, z, p) : -1;
+    if (i >= 0) placerSur(p, col, i);
+    else {
+      placerLibre(p, x, z);
+      if (col === 'd' && cube) annonce = { t: `À gauche, on ne pose que des ${VOC().des}.`, c: '#c26a00' };
+      if (col === 'u' && !cube) annonce = { t: 'Sur le plateau, on pose des cubes.', c: '#c26a00' };
+    }
+  }
+  if (!silencieux) { toc(); changement(); }
+}
+// première place libre de la colonne de droite du plateau de 20
+// plateau de 20 : les constellations de 5 pleines (0, 1 : colonne de gauche ; 2, 3 : colonne de droite)
+function constellationsPleines() {
+  const occ = new Set(pieces.filter(o => o.parent === plateau && o.userData.place && o.userData.place.col === 'u').map(o => o.userData.place.i));
+  return [0, 1, 2, 3].filter(c => [0, 1, 2, 3, 4].every(k => occ.has(c * 5 + k)));
+}
+// le 10 montré : deux constellations pleines (la colonne entière si possible)
+function dixMontre() {
+  const C = constellationsPleines();
+  if (C.length < 2) return null;
+  if (C.includes(0) && C.includes(1)) return [0, 1];
+  if (C.includes(2) && C.includes(3)) return [2, 3];
+  return C.slice(0, 2);
+}
+const cadreDix = new THREE.Group(); plateau.add(cadreDix);
+const matCadre = new THREE.MeshBasicMaterial({ color: ROUGE });
+function cadre(x, z, hw, hd) {
+  const e = 0.22;
+  [[x, z - hd, 2 * hw + e, e], [x, z + hd, 2 * hw + e, e], [x - hw, z, e, 2 * hd + e], [x + hw, z, e, 2 * hd + e]].forEach(([cx, cz, w, d]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w * U, 0.0012, d * U), matCadre);
+    b.position.set(cx * U, 0.0012, cz * U); cadreDix.add(sansRaycast(b));
+  });
+}
+// contour fermé fait de barres (pour la diagonale)
+function contour(Q) {
+  const e = 0.22;
+  for (let k = 0; k < Q.length; k++) {
+    const [x1, z1] = Q[k], [x2, z2] = Q[(k + 1) % Q.length];
+    const L = Math.hypot(x2 - x1, z2 - z1);
+    const b = new THREE.Mesh(new THREE.BoxGeometry((L + e) * U, 0.0012, e * U), matCadre);
+    b.position.set((x1 + x2) / 2 * U, 0.0012, (z1 + z2) / 2 * U);
+    b.rotation.y = -Math.atan2(z2 - z1, x2 - x1);
+    cadreDix.add(sansRaycast(b));
+  }
+}
+function majCadreDix() {
+  cadreDix.children.slice().forEach(o => { o.geometry.dispose(); o.removeFromParent(); });
+  if (!state.dixVu || !vingt()) return;
+  const D = dixMontre();
+  if (!D) { state.dixVu = false; return; }
+  const cz = (3 * TP.p + TP.g) / 2, hw = TP.p + TP.cote / 2 + 0.35, hd = TP.p + TP.cote / 2 + 0.35;
+  const pos = c => ({ x: C20[Math.floor(c / 2)], z: c % 2 === 0 ? cz : -cz });
+  const [c1, c2] = D, xl = C20[0], xr = C20[1];
+  if (Math.floor(c1 / 2) === Math.floor(c2 / 2)) cadre(C20[Math.floor(c1 / 2)], 0, hw, cz + hd);           // même colonne : rectangle vertical
+  else if (c1 % 2 === c2 % 2) { const z = pos(c1).z; cadre((xl + xr) / 2, z, (xr - xl) / 2 + hw, hd); }   // même rangée : rectangle horizontal
+  else {
+    // en diagonale : un contour en biais qui englobe les deux constellations
+    const zl = pos(c1).z, zr = pos(c2).z;
+    // deux carrés reliés par un passage étroit en biais, entre leurs coins qui se font face
+    const sg = zl > zr ? 1 : -1, w = 0.7;
+    contour([[xl - hw, zl + sg * hd], [xl + hw, zl + sg * hd], [xl + hw, zl - sg * (hd - w)], [xr - hw + w, zr + sg * hd],
+      [xr + hw, zr + sg * hd], [xr + hw, zr - sg * hd], [xr - hw, zr - sg * hd], [xr - hw, zr + sg * (hd - w)],
+      [xl + hw - w, zl - sg * hd], [xl - hw, zl - sg * hd]]);
+  }
+}
+function faitDix() {
+  if (!vingt() || !state.jeu) return;
+  const niv = NIVEAUX[state.niveau];
+  if (niv.type === 'tout') {
+    // « J’ai fait 8 » : on vérifie le tout
+    const sur = pieces.filter(o => o.parent === plateau && o.userData.place && o.userData.place.col === 'u');
+    const a = (niv.depart || {}).u || 0, nm = sur.filter(o => o.userData.couleur === VERT).length;
+    if (sur.length === niv.but && nm === a) {
+      state.toutVu = true;
+      annonce = { t: `Oui ! ${niv.but} en tout. Combien de jaunes ? Déplace-les\npour bien les compter (pas mélangés aux marron), puis valide.`, c: '#0f8a3b' };
+    } else annonce = { t: nm !== a ? `Il faut ${a} marron.` : `Ce n’est pas encore ${niv.but} en tout.`, c: '#c26a00' };
+    verifier(); return;
+  }
+  if (dixMontre()) {
+    state.dixVu = true; majCadreDix();
+    annonce = { t: 'Oui ! 5 et 5 font 10 : le 10 est entouré.\nMaintenant, valide ton résultat.', c: '#0f8a3b' };
+  } else {
+    state.dixVu = false; majCadreDix();
+    annonce = { t: 'Je ne vois pas encore 10 : il faut deux constellations de 5 pleines.', c: '#c26a00' };
+  }
+  verifier();
+}
+function lisibleU() {
+  const n = {};
+  for (const o of pieces) if (o.parent === plateau && o.userData.place && o.userData.place.col === 'u') { const c = Math.floor(o.userData.place.i / 5); n[c] = (n[c] || 0) + 1; }
+  return Object.values(n).filter(k => k < 5).length <= 1;
+}
+function premiereLibre1(sauf) { for (let i = 0; i < 10; i++) if (!placeOccupee('u', i, sauf)) return i; return -1; }
+function premiereLibre2(sauf) { for (let i = 10; i < 20; i++) if (!placeOccupee('u', i, sauf)) return i; return -1; }
+// on perd : le rouge et le dernier marron de la colonne de gauche s'en vont ensemble
+function perdrePaire(r) {
+  const m = pieces.filter(o => o.parent === plateau && o.userData.place && o.userData.place.col === 'u' && o.userData.place.i < 10 && o.userData.couleur === VERT)
+    .sort((a, b) => a.position.distanceToSquared(r.position) - b.position.distanceToSquared(r.position))[0];   // le marron visé (le plus proche du rouge lâché)
+  supprimer(r);
+  if (m) { supprimer(m); annonce = { t: 'Un marron et un rouge s’en vont ensemble.', c: '#2b6aa3' }; }
+  else annonce = { t: 'Il n’y a plus de marron à enlever.', c: '#c26a00' };
+  toc(); changement();
+}
+const pileBanque = () => pieces.filter(o => o.parent === plateau && o.userData.place && o.userData.place.col === 'b');
+// la banque reçoit une pile de 10 cubes et donne une carte dix, posée chez les dizaines
+function echangerPile() {
+  for (const o of pileBanque()) { pieces.splice(pieces.indexOf(o), 1); o.removeFromParent(); o.material.dispose(); }
+  const c = ajouterPiece('carte');
+  const i = premiereLibre('d', c);
+  if (i >= 0) placerSur(c, 'd', i); else placerLibre(c, -6, 6);
+  annonce = { t: mondeCourant() === 2 ? 'Les 10 cubes vont dans un sachet : un paquet de 10.' : 'La banque a pris la pile de 10 cubes et donne une carte dix.', c: '#2b6aa3' };
+  clic(); carillonCourt(); changement();
+}
+// la banque reçoit une carte dix et donne 10 cubes : sur le plateau des unités s'il y a de la place, le reste dans le panier
+function rendreCarte(c) {
+  pieces.splice(pieces.indexOf(c), 1); c.removeFromParent();
+  let k = 0;
+  for (let n = 0; n < 10; n++) {
+    const p = ajouterPiece('cube', 1, VERT);
+    const i = premiereLibre('u', p);
+    if (i >= 0) placerSur(p, 'u', i);
+    else { p.position.set((-11.5 + (k % 20) * 1.15) * U, hauteurPiece('cube'), (8.6 + Math.floor(k / 20) * 1.1) * U); k++; }
+  }
+  annonce = mondeCourant() === 2
+    ? { t: k ? `On ouvre le paquet : 10 cubes (${k} devant l’abaque).` : 'On ouvre le paquet : 10 cubes.', c: '#2b6aa3' }
+    : { t: k ? `La banque a pris la carte et donne 10 cubes (${k} devant l’abaque).` : 'La banque a pris la carte dix et donne 10 cubes.', c: '#2b6aa3' };
+  clic(); carillonCourt(); changement();
+}
+// toucher la banque quand le plateau des unités est plein : on lui donne la pile de 10 cubes
+function toucherBanque() {
+  if (compet && compet.etat === 'fin') return;
+  const u = pieces.filter(o => o.parent === plateau && o.userData.place && o.userData.place.col === 'u');
+  if (u.length === 10 && !pileBanque().length) {
+    u.forEach((o, n) => placerSur(o, 'b', n));
+    echangerPile();
+  } else {
+    annonce = mondeCourant() === 2
+      ? { t: 'Pour faire un paquet de 10 : remplis le plateau,\npuis touche « Paquet » (ou glisses-y 10 cubes).', c: '#6b7785' }
+      : { t: 'Pour échanger : donne à la banque une pile de 10 cubes\n(ou touche la banque quand le plateau est plein).', c: '#6b7785' };
+    verifier();
+  }
+}
+// toucher le tas : le nouveau cube va sur la prochaine place libre du plateau des unités
+function placerAuto(p) {
+  p.userData.vrac = false;
+  // plateau de 20 : un marron va dans la colonne de gauche, un cube de couleur à part, à droite (sauf « le tout »)
+  let i;
+  if (vingt()) {
+    const niv = NIVEAUX[state.niveau];
+    if (p.userData.couleur === VERT) { i = premiereLibre('u', p); if (i >= 10) i = -1; }
+    else i = ['tout', 'deux'].includes(niv.type) ? premiereLibre('u', p) : premiereLibre2(p);
+  } else i = premiereLibre('u', p);
+  if (i < 0) { supprimer(p); annonce = { t: mondeCourant() === 1 ? 'Cette colonne est pleine.' : mondeCourant() === 2 ? 'Le plateau est plein : touche « Paquet » pour faire un paquet de 10.' : 'Le plateau est plein : échange 10 cubes à la banque.', c: '#c26a00' }; verifier(); return; }
+  placerSur(p, 'u', i); toc(); changement();
+}
+function supprimer(p) {
+  const k = pieces.indexOf(p);
+  if (k >= 0) pieces.splice(k, 1);
+  p.removeFromParent();
+  if (p.userData.k === 'cube') p.material.dispose();
+  changement();
+}
+function viderPlateau() {
+  for (const p of [...pieces]) { if (!estTenue(p)) { p.removeFromParent(); if (p.userData.k === 'cube') p.material.dispose(); } }
+  pieces.length = 0;
+  for (const pr of prises) if (pr && pr.obj !== plateau) pieces.push(pr.obj);
+}
+function ajouterPiece(k, v, couleur) { const p = creerPiece(k, v, couleur); plateau.add(p); pieces.push(p); return p; }
+function carillonCourt() {
+  if (!audio) return;
+  const t0 = audio.currentTime;
+  [659.25, 987.77].forEach((f, k) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0 + k * 0.1); g.gain.exponentialRampToValueAtTime(0.18, t0 + k * 0.1 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + k * 0.1 + 0.35);
+    o.connect(g).connect(audio.destination); o.start(t0 + k * 0.1); o.stop(t0 + k * 0.1 + 0.4);
+  });
+}
+
+/* ------------------------------------------------------------------
+   Panneau d'affichage (défi, consigne, message)
+   ------------------------------------------------------------------ */
+const ecranCanvas = document.createElement('canvas'); ecranCanvas.width = 1024; ecranCanvas.height = 512;
+const ecranTex = new THREE.CanvasTexture(ecranCanvas); ecranTex.colorSpace = THREE.SRGBColorSpace; ecranTex.anisotropy = 4;
+const ecran = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), new THREE.MeshBasicMaterial({ map: ecranTex, transparent: true }));
+ecran.position.set(0, 0.5, zMin - 0.01);
+ecran.rotation.x = -0.12;
+plateau.add(sansRaycast(ecran));
+let messageCourant = '', messageCouleur = '#1d2733';
+
+/* --- Joueurs : un animal + une couleur de casquette (6 × 5 = 30 profils) --- */
+const FORMES = {
+  'Le chat': ["#.#.........", "###.........", "###........#", ".###.......#", ".##########.", ".##########.", ".#.#....#.#.", ".#.#....#.#."],
+  'Le canard': [".....##..", ".....####", "#....##..", "#######..", ".#####..."],
+  'La poule': ["..##.....", ".###.....", "####...##", ".#######.", "..######.", "...#..#..", "...#..#.."],
+  'La girafe': ["..........##.", ".........####", ".........##..", ".........#...", ".........#...", ".........#...", ".........#...", "..#########..", ".##########..", "..#########..", "..#.#....#.#.", "..#.#....#.#.", "..#.#....#.#."],
+  'Le dromadaire': [".......##..........", "......####.......##", ".....######......##", "....########....##.", ".#############..#..", "################...", "#.############.....", "..#..#.....#..#....", "..#..#.....#..#....", "..#..#.....#..#...."],
+  'Le serpent': [".........###", ".........#..", "##########.."],
+};
+// cap : [ligne de la tête, première colonne, dernière colonne, sens de la visière]
+const AVATARS = [
+  { nom: 'Le chat', cap: [0, 0, 2, -1] },
+  { nom: 'Le canard', cap: [0, 5, 6, 1] },
+  { nom: 'La poule', cap: [0, 2, 3, -1] },
+  { nom: 'La girafe', cap: [0, 10, 11, 1] },
+  { nom: 'Le dromadaire', cap: [1, 17, 18, 1] },
+  { nom: 'Le serpent', cap: [0, 9, 11, 1] },
+];
+const CASQUETTES = [
+  { nom: 'rouge', c: '#e53935', f: '#8e1b19' },
+  { nom: 'bleue', c: '#1e63d6', f: '#0d3a85' },
+  { nom: 'jaune', c: '#f6c700', f: '#8a6d00' },
+  { nom: 'verte', c: '#1faa3a', f: '#0b5c1c' },
+  { nom: 'violette', c: '#8e44ad', f: '#4f2163' },
+];
+let profils = {};                 // clé "animal-casquette" → { reussis, bac }
+const sel = { a: 0, c: 0 };
+const cleJoueur = (a, c) => a + '-' + c;
+const nomJoueur = (a, c) => `${AVATARS[a].nom} à la casquette ${CASQUETTES[c].nom}`;
+
+function dessinerAvatar(g, ai, ci, x, y, taille, corps = '#3d4a57') {
+  const a = AVATARS[ai], cas = CASQUETTES[ci];
+  const forme = FORMES[a.nom];
+  const [r, c0, c1, sens] = a.cap;
+  const W0 = Math.max(...forme.map(l => l.length));
+  const minR = Math.min(0, r - 1), maxR = forme.length - 1;
+  const minC = Math.min(0, sens < 0 ? c0 - 1 : c0), maxC = Math.max(W0 - 1, sens > 0 ? c1 + 1 : c1);
+  const W = maxC - minC + 1, H = maxR - minR + 1, p = taille / Math.max(W, H);
+  const ox = x + (taille - W * p) / 2 - minC * p, oy = y + (taille - H * p) / 2 - minR * p;
+  g.fillStyle = corps;
+  forme.forEach((l, i) => [...l].forEach((ch, j) => { if (ch === '#') g.fillRect(ox + j * p, oy + i * p, p + 0.6, p + 0.6); }));
+  const cx = ox + c0 * p, cy = oy + (r - 1) * p, cw = (c1 - c0 + 1) * p;
+  g.fillStyle = cas.c; g.strokeStyle = cas.f; g.lineWidth = Math.max(1.5, p * 0.12);
+  arrondi(g, cx, cy + p * 0.05, cw, p * 0.98, p * 0.45); g.fill(); g.stroke();
+  const vx = sens > 0 ? cx + cw - p * 0.1 : cx - p * 1.1;
+  arrondi(g, vx, cy + p * 0.62, p * 1.2, p * 0.38, p * 0.15); g.fill(); g.stroke();
+}
+
+/* --- Pancarte des réussites (à gauche de l'écran) --- */
+const TAB_H = 1024;
+const tabCanvas = document.createElement('canvas'); tabCanvas.width = 512; tabCanvas.height = TAB_H;
+const tabTex = new THREE.CanvasTexture(tabCanvas); tabTex.colorSpace = THREE.SRGBColorSpace; tabTex.anisotropy = 4;
+const tableau = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28 * TAB_H / 512), new THREE.MeshBasicMaterial({ map: tabTex, transparent: true }));
+tableau.position.set(-0.47, 0.46, zMin + 0.03);
+tableau.rotation.set(-0.12, 0.42, 0, 'YXZ');
+tableau.userData.isTableau = true;
+plateau.add(tableau);
+let lignesTableau = [];
+
+function etoile(g, cx, cy, r, remplissage, trait) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+    g.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a));
+  }
+  g.closePath();
+  if (remplissage) { g.fillStyle = remplissage; g.fill(); }
+  g.lineWidth = 2.5; g.strokeStyle = trait; g.stroke();
+}
+function dessinerTableau() {
+  const g = tabCanvas.getContext('2d');
+  g.clearRect(0, 0, 512, TAB_H);
+  arrondi(g, 4, 4, 504, TAB_H - 8, 26); g.fillStyle = 'rgba(255,253,245,0.95)'; g.fill();
+  g.lineWidth = 6; g.strokeStyle = '#c99a06'; g.stroke();
+  if (compet && compet.etat !== 'attente') { dessinerTableauCompet(g); tabTex.needsUpdate = true; return; }
+  const cleA = state.choix ? cleJoueur(sel.a, sel.c) : state.joueur;
+  const R = state.choix ? ((profils[cleA] || {}).reussis || {}) : state.reussis;
+  if (cleA) { const [a, c] = cleA.split('-').map(Number); dessinerAvatar(g, a, c, 18, 14, 64); }
+  const nb = Object.keys(R).length;
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.fillStyle = '#8a5a00'; g.font = 'bold 40px system-ui, sans-serif';
+  g.fillText(state.choix ? 'Ses défis' : 'Mes défis', cleA ? 92 : 28, 46);
+  g.textAlign = 'right'; g.font = 'bold 30px system-ui, sans-serif';
+  g.fillText(`${nb} / ${NIVEAUX.length}`, 440, 46);
+  etoile(g, 472, 44, 17, '#f5b301', '#8a5a00');
+  g.textAlign = 'left';
+  lignesTableau = [];
+  let y = 96, monde = 0;
+  NIVEAUX.forEach((niv, k) => {
+    if (niv.monde !== monde) {
+      monde = niv.monde;
+      pastille(g, 40, y + 2, 15, monde);
+      g.fillStyle = COUL_MONDE[monde]; g.font = 'bold 22px system-ui, sans-serif'; g.textAlign = 'left';
+      g.fillText(MONDES[monde].replace(/^\d\. /, ''), 64, y + 3);
+      y += 34;
+    }
+    const courant = state.jeu && !state.choix && k === state.niveau;
+    if (courant) { arrondi(g, 18, y - 17, 476, 34, 9); g.fillStyle = '#fde7b0'; g.fill(); }
+    const m = R[k];
+    g.fillStyle = m ? '#1d2733' : '#7b8794';
+    g.font = `${m ? 'bold ' : ''}24px system-ui, sans-serif`;
+    g.fillText(`${numDefi(k)}  ${niv.nom}`, 34, y);
+    if (m === 'or') etoile(g, 466, y, 14, '#f5b301', '#8a5a00');
+    else if (m === 'argent') etoile(g, 466, y, 14, '#c9d1da', '#6b7785');
+    else etoile(g, 466, y, 12, null, '#c3cad2');
+    lignesTableau.push({ k, y0: y - 17, y1: y + 17 });
+    y += 34;
+  });
+  g.fillStyle = '#6b7785'; g.font = '21px system-ui, sans-serif';
+  g.fillText('étoile d’or : sans aide · d’argent : avec aide', 28, TAB_H - 26);
+  tabTex.needsUpdate = true;
+}
+/* --- Classement général (à droite de l'écran) --- */
+const claCanvas = document.createElement('canvas'); claCanvas.width = 512; claCanvas.height = 880;
+const claTex = new THREE.CanvasTexture(claCanvas); claTex.colorSpace = THREE.SRGBColorSpace; claTex.anisotropy = 4;
+const classement = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28 * 880 / 512), new THREE.MeshBasicMaterial({ map: claTex, transparent: true }));
+classement.position.set(0.47, 0.44, zMin + 0.03);
+classement.rotation.set(-0.12, -0.42, 0, 'YXZ');
+classement.userData.isTableau = true; classement.userData.classement = true;
+plateau.add(classement);
+let lignesClassement = [];
+function dessinerClassement() {
+  const g = claCanvas.getContext('2d');
+  g.clearRect(0, 0, 512, 880);
+  arrondi(g, 4, 4, 504, 872, 26); g.fillStyle = 'rgba(245,250,255,0.95)'; g.fill();
+  g.lineWidth = 6; g.strokeStyle = '#2b6aa3'; g.stroke();
+  dessinerListeJoueurs(g);
+  claTex.needsUpdate = true;
+}
+// Pancarte du tournoi : chaque défi avec les points qu'il rapporte
+function dessinerTableauCompet(g) {
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.fillStyle = '#7a3e12'; g.font = 'bold 36px system-ui, sans-serif';
+  g.fillText('Défis à gagner', 24, 44);
+  g.font = 'bold 22px system-ui, sans-serif'; g.fillStyle = '#4b5563';
+  g.fillText(compet.etat === 'fin' ? 'Partie terminée' : 'Touche un défi pour le choisir', 24, 80);
+  lignesTableau = [];
+  let y = 122;
+  NIVEAUX.forEach((niv, k) => {
+    const fait = compet.faits && compet.faits.has(k);
+    if (k === state.niveau && !fait) { arrondi(g, 14, y - 18, 484, 36, 9); g.fillStyle = '#fde7b0'; g.fill(); }
+    if (fait) { arrondi(g, 14, y - 18, 484, 36, 9); g.fillStyle = '#dff3e4'; g.fill(); }
+    g.fillStyle = fait ? '#0f8a3b' : '#1d2733'; g.font = `${fait ? 'bold ' : ''}25px system-ui, sans-serif`;
+    g.fillText((fait ? '✔ ' : '') + numDefi(k) + '  ' + niv.nom, 30, y);
+    g.textAlign = 'right'; g.font = 'bold 25px system-ui, sans-serif';
+    g.fillStyle = fait ? '#0f8a3b' : '#8a5a00';
+    g.fillText(`${PTS[k]} pt${PTS[k] > 1 ? 's' : ''}`, 484, y); g.textAlign = 'left';
+    lignesTableau.push({ k, y0: y - 18, y1: y + 18 });
+    y += 38;
+  });
+  g.fillStyle = '#6b7785'; g.font = '20px system-ui, sans-serif';
+  g.fillStyle = '#1d2733'; g.font = 'bold 30px system-ui, sans-serif';
+  g.fillText(`Total : ${compet.points} points`, 24, TAB_H - 30);
+}
+function nbEtoiles(pr) { const v = Object.values(pr.reussis || {}); return { n: v.length, or: v.filter(x => x === 'or').length }; }
+function dessinerListeJoueurs(g) {
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.fillStyle = '#2b6aa3'; g.font = 'bold 40px system-ui, sans-serif';
+  g.fillText('Classement', 28, 46);
+  lignesClassement = [];
+  const liste = Object.entries(profils)
+    .map(([k, pr]) => ({ k, ...nbEtoiles(pr) }))
+    .filter(e => e.n > 0 || e.k === state.joueur)
+    .sort((x, y) => y.n - x.n || y.or - x.or).slice(0, 14);
+  if (!liste.length) {
+    g.fillStyle = '#6b7785'; g.font = '26px system-ui, sans-serif';
+    ['Personne n’a encore', 'd’étoile. Réussis un défi', 'pour entrer au classement !'].forEach((t, i) => g.fillText(t, 28, 120 + i * 40));
+    return;
+  }
+  let y = 112, rang = 0, prec = null;
+  const MEDAILLES = ['#f5b301', '#b8c2cc', '#cd7f32'];
+  for (const e of liste) {
+    const [a, c] = e.k.split('-').map(Number);
+    if (!prec || prec.n !== e.n || prec.or !== e.or) rang = liste.indexOf(e) + 1;
+    prec = e;
+    const surligne = state.choix ? (a === sel.a && c === sel.c) : e.k === state.joueur;
+    if (surligne) { arrondi(g, 14, y - 26, 484, 52, 10); g.fillStyle = '#fde7b0'; g.fill(); }
+    if (rang <= 3 && e.n > 0) { g.beginPath(); g.arc(36, y, 17, 0, 2 * Math.PI); g.fillStyle = MEDAILLES[rang - 1]; g.fill(); }
+    g.fillStyle = '#1d2733'; g.font = 'bold 22px system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillText(String(rang), 36, y + 1); g.textAlign = 'left';
+    dessinerAvatar(g, a, c, 60, y - 24, 48);
+    g.fillStyle = '#1d2733'; g.font = 'bold 22px system-ui, sans-serif';
+    g.fillText(AVATARS[a].nom.replace(/^(Le |La )/, ''), 118, y - 11);
+    g.font = '20px system-ui, sans-serif'; g.fillStyle = CASQUETTES[c].f;
+    g.fillText(`casquette ${CASQUETTES[c].nom}`, 118, y + 13);
+    g.textAlign = 'right'; g.font = 'bold 26px system-ui, sans-serif'; g.fillStyle = '#1d2733';
+    g.fillText(String(e.or), 386, y);
+    etoile(g, 406, y, 15, '#f5b301', '#8a5a00');
+    g.fillStyle = '#1d2733'; g.fillText(String(e.n - e.or), 460, y); g.textAlign = 'left';
+    etoile(g, 480, y, 15, '#c9d1da', '#6b7785');
+    lignesClassement.push({ a, c, y0: y - 26, y1: y + 26 });
+    y += 54;
+  }
+}
+function clicTableau(uv, estClassement = false) {
+  if (estClassement) {
+    const py = (1 - uv.y) * 880;
+    const l = lignesClassement.find(l => py >= l.y0 && py <= l.y1);
+    if (l && state.choix) { sel.a = l.a; sel.c = l.c; majChoix(); }
+    return;
+  }
+  const py = (1 - uv.y) * TAB_H;
+  if (state.choix) return;
+  const l = lignesTableau.find(l => py >= l.y0 && py <= l.y1);
+  if (!l) return;
+  if (compet && compet.etat === 'fin') return;
+  if (compet && compet.etat === 'jeu') {
+    if (compet.faits.has(l.k)) { messageCourant = 'Ce défi est déjà gagné : choisis-en un autre.'; messageCouleur = '#c26a00'; dessinerEcran(); return; }
+    if (l.k !== state.niveau) allerNiveau(l.k);
+    return;
+  }
+  if (!state.jeu) changerMode();
+  allerNiveau(l.k);
+  majBoutons();
+}
+
+/* --- Lecture de l'abaque --- */
+function lireAbaque() {
+  const L = { d: [], u: [], b: [] };
+  for (const p of pieces) {
+    if (p.parent !== plateau || !p.userData.place) continue;
+    L[p.userData.place.col].push(p.userData.place.i);
+  }
+  return L;
+}
+// pastille ronde numérotée 1, 2 ou 3, aux couleurs de la catégorie
+function pastille(g, x, y, r, m) {
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = COUL_MONDE[m]; g.fill();
+  g.fillStyle = '#fff'; g.font = `bold ${Math.round(r * 1.3)}px system-ui, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(m), x, y + 1); g.textAlign = 'left';
+}
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+function texteLecture(L) {
+  const m = mondeCourant();
+  if (m === 1) {
+    const n = {};
+    for (const p of pieces) if (p.parent === plateau && p.userData.place && p.userData.place.col === 'u') { const c = NOM_COUL[p.userData.couleur] || 'marron'; n[c] = (n[c] || 0) + 1; }
+    const t = Object.entries(n).map(([c, k]) => `${k} ${c}${k > 1 && c !== 'marron' ? 's' : ''}`).join(', ');
+    return `Le plateau montre : ${t || 'aucun cube'} (${pluriel(L.u.length, 'cube')} en tout)`;
+  }
+  const nd = L.d.length, d = m === 2 ? `${nd} paquet${nd > 1 ? 's' : ''} de 10` : `${pluriel(nd, 'carte')} dix`;
+  return `L’abaque montre : ${d} et ${pluriel(L.u.length, 'cube')} seul${L.u.length > 1 ? 's' : ''}`;
+}
+
+function dessinerEcran() {
+  dessinerTableau(); dessinerClassement();
+  const g = ecranCanvas.getContext('2d');
+  g.clearRect(0, 0, 1024, 512);
+  arrondi(g, 4, 4, 1016, 504, 28); g.fillStyle = 'rgba(255,255,255,0.94)'; g.fill();
+  g.lineWidth = 6; g.strokeStyle = '#7a3e12'; g.stroke();
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  if (state.choix) {
+    g.fillStyle = '#7a3e12'; g.font = 'bold 58px system-ui, sans-serif'; g.fillText('Qui joue ?', 40, 70);
+    dessinerAvatar(g, sel.a, sel.c, 640, 40, 340);
+    g.fillStyle = '#1d2733'; g.font = 'bold 40px system-ui, sans-serif';
+    g.fillText(AVATARS[sel.a].nom, 40, 160);
+    g.font = '36px system-ui, sans-serif'; g.fillText(`à la casquette ${CASQUETTES[sel.c].nom}`, 40, 210);
+    const pr = profils[cleJoueur(sel.a, sel.c)];
+    const e = pr ? nbEtoiles(pr) : null;
+    g.fillStyle = '#8a5a00'; g.font = 'bold 34px system-ui, sans-serif';
+    g.fillText(e ? `${e.n} étoile${e.n > 1 ? 's' : ''} dont ${e.or} d’or` : 'Nouveau joueur', 40, 280);
+    g.fillStyle = '#4b5563'; g.font = '28px system-ui, sans-serif';
+    g.fillText('1. Choisis ton animal   2. ta casquette', 40, 400);
+    g.fillText('3. Appuie sur « C’est parti ! »', 40, 445);
+    ecranTex.needsUpdate = true; return;
+  }
+  if (!state.jeu) {
+    g.fillStyle = '#7a3e12'; g.font = 'bold 54px system-ui, sans-serif';
+    g.fillText('Bac à sable · Tipont974', 40, 70);
+    g.fillStyle = '#1d2733'; g.font = '34px system-ui, sans-serif';
+    ['Manipule librement : l’abaque est gardé en mémoire.', 'La banque échange 10 cubes contre une carte dix.', 'Bouton « Mode » (deux appuis) : revenir aux défis.']
+      .forEach((s, k) => g.fillText(s, 40, 160 + k * 52));
+    g.fillStyle = '#2b6aa3'; ajuster(g, texteLecture(lireAbaque()), 36, 950); g.fillText(texteLecture(lireAbaque()), 40, 440);
+    ecranTex.needsUpdate = true; return;
+  }
+  const niv = NIVEAUX[state.niveau];
+  g.fillStyle = '#2b6aa3'; g.font = '30px system-ui, sans-serif';
+  if (compet && compet.etat !== 'attente') {
+    g.fillStyle = '#7a3e12'; g.font = 'bold 32px system-ui, sans-serif';
+    g.fillText(`Tournoi ${compet.code} · ${compet.etat === 'fin' ? 'terminé' : formatTemps(tempsRestant())} · ${pointsCompet()} pts`, 40, 44);
+  } else if (compet) {
+    g.fillStyle = '#7a3e12'; g.font = 'bold 30px system-ui, sans-serif';
+    g.fillText(`Tournoi ${compet.code} : en attente du départ…`, 40, 44);
+  } else {
+    pastille(g, 58, 44, 24, niv.monde);
+    g.fillStyle = COUL_MONDE[niv.monde]; g.font = 'bold 30px system-ui, sans-serif'; g.textAlign = 'left';
+    g.fillText(MONDES[niv.monde].replace(/^\d\. /, ''), 94, 45);
+  }
+  g.textAlign = 'right'; g.fillStyle = '#2b6aa3'; g.font = '30px system-ui, sans-serif';
+  g.fillText(`Défi ${numDefi(state.niveau)}`, 984, 44);
+  // le nombre ou le calcul, en grand
+  g.textAlign = 'left';
+  g.fillStyle = '#4b5563'; g.font = 'bold 34px system-ui, sans-serif';
+  const estCalcul = /[+−]/.test(niv.grand);
+  g.fillText(estCalcul ? 'Calcule sur l’abaque :' : (niv.depart || {}).vrac ? 'Range-les sur l’abaque :' : 'Prépare sur l’abaque :', 40, 104);
+  g.fillStyle = '#7a3e12';
+  ajuster(g, niv.grand, 120, 700);
+  // couleurs du diaporama : le premier nombre en marron, le second dans la couleur des cubes
+  // (jaune : le nombre seul ; bleu ou rouge : avec son signe, « −4 » en rouge)
+  const mm = niv.pc && niv.grand.match(/^(\d+|…)( [+−] )(\d+|\?|…)(.*)$/);
+  if (mm) {
+    const cc = { jaune: '#c99a06', bleu: BLEU, rouge: ROUGE }[niv.pc], signe = niv.pc !== 'jaune';
+    let x = 40;
+    const seg = (t, c) => { g.fillStyle = c; g.fillText(t, x, 196); x += g.measureText(t).width; };
+    seg(mm[1], VERT);
+    if (signe) { seg(' ', VERT); seg(mm[2].trim() + mm[3], cc); } else { seg(mm[2], '#1d2733'); seg(mm[3], cc); }
+    seg(mm[4], '#1d2733');
+  } else g.fillText(niv.grand, 40, 196);
+  const med = state.reussis[state.niveau];
+  if (med) etoile(g, 60 + g.measureText(niv.grand).width + 30, 190, 30, med === 'or' ? '#f5b301' : '#c9d1da', med === 'or' ? '#8a5a00' : '#6b7785');
+  if (compet && compet.etat !== 'attente') {
+    g.textAlign = 'right'; g.fillStyle = '#8a5a00'; g.font = 'bold 36px system-ui, sans-serif';
+    g.fillText(compet.faits && compet.faits.has(state.niveau) ? 'déjà gagné' : `vaut ${PTS[state.niveau]} point${PTS[state.niveau] > 1 ? 's' : ''}`, 984, 196);
+    g.textAlign = 'left';
+  }
+  g.fillStyle = '#1d2733'; ajuster(g, niv.sous, 32, 950, ''); g.fillText(niv.sous, 40, 286);
+  if (state.lecture && !(compet && compet.etat !== 'attente')) {
+    g.fillStyle = '#2b6aa3'; const t = texteLecture(lireAbaque()); ajuster(g, t, 32, 950); g.fillText(t, 40, 342);
+  }
+  // message sur une ou deux lignes (\n), police réduite si besoin
+  g.fillStyle = messageCouleur;
+  const lignes = messageCourant.split('\n');
+  let taille = lignes.length > 1 ? 32 : 40;
+  g.font = `bold ${taille}px system-ui, sans-serif`;
+  while (taille > 20 && Math.max(...lignes.map(l => g.measureText(l).width)) > 950) { taille -= 2; g.font = `bold ${taille}px system-ui, sans-serif`; }
+  lignes.forEach((l, k) => g.fillText(l, 40, (lignes.length > 1 ? 430 : 445) - (lignes.length - 1) * 21 + k * 42));
+  ecranTex.needsUpdate = true;
+}
+
+/* ------------------------------------------------------------------
+   Les défis : départ, solution, vérification
+   ------------------------------------------------------------------ */
+function chiffres(N) { return { d: Math.floor(N / 10), u: N % 10 }; }
+// forme attendue : en catégorie 1, le plateau de 10 peut être plein (pas d'échange)
+const cibleDe = niv => niv.monde === 1 ? { d: 0, u: niv.but } : chiffres(niv.but);
+function preparerPlateau() { dessinerTapis(); construireDistributeurs(); majCategorie(); }
+// selon la catégorie : banque cachée (1), zone « Paquet » et sachets (2), banque et cartes dix (3)
+function majCategorie() {
+  const m = mondeCourant(), active = m >= 2;
+  zoneBanque.visible = active;
+  zoneBanque.material.color.set(m === 2 ? '#3c8d3f' : '#2f6b4f');
+  zoneBanque.raycast = active ? THREE.Mesh.prototype.raycast : () => {};
+  labBanque.visible = m === 3; labPaquet.visible = m === 2;
+  labTasC.visible = m === 1; labTasJ.visible = m !== 1;
+  const niv = NIVEAUX[state.niveau], c2 = COUL_PANIER[niv.pc] || JAUNE;
+  for (const d of distributeurs) {
+    // catégorie 1 : le tas marron à gauche, le tas de couleur à droite, face à soi
+    d.position.x = (d.userData.x0 + (m === 1 ? (d.userData.tas2 ? 6.9 : -6.9) : 0)) * U;
+    if (d.userData.tas2) { d.visible = m === 1; d.material.color.set(c2); d.userData.couleur = c2; }
+  }
+  majCadreDix();
+}
+function poserDepart(niv) {
+  if (niv.monde === 1) return;   // plateau de 20 : on part d'un plateau vide, les cubes viennent des deux tas
+  const D = niv.depart || {};
+  // des jetons en vrac, devant l'abaque (toucher un jeton le pose sur le prochain carré)
+  for (let k = 0; k < (D.vrac || 0); k++) {
+    const p = ajouterPiece('cube', 1, VERT); p.userData.vrac = true;
+    const x = -12.5 + (k % 9) * 1.75 + Math.sin(k * 12.9898) * 0.4, z = 7.9 + Math.floor(k / 9) * 1.15 + Math.cos(k * 78.233) * 0.25;
+    p.position.set(x * U, hauteurPiece('cube'), z * U);
+  }
+  for (let i = 0; i < (D.d || 0); i++) placerSur(ajouterPiece('carte'), 'd', i);
+  const nu = D.u || 0, nb = D.ub || 0;
+  for (let i = 0; i < nu; i++) placerSur(ajouterPiece('cube', 1, i >= nu - nb ? BLEU : VERT), 'u', i);
+  for (let i = 0; i < (D.panier || 0); i++) {
+    const p = ajouterPiece('cube', 1, COUL_PANIER[niv.pc] || BLEU);
+    p.position.set((-4.4 + i * 1.2) * U, hauteurPiece('cube'), 9.1 * U);
+  }
+}
+// la solution : forme finale attendue (une liste de pièces placées)
+function solutionDe(niv) {
+  if (niv.monde === 1) {
+    const a = (niv.depart || {}).u || 0, S = [], cc = COUL_PANIER[niv.pc] || JAUNE;
+    if (niv.type === 'perte') { for (let i = 0; i < niv.but; i++) S.push({ k: 'cube', col: 'u', i, c: VERT }); return S; }
+    const b = niv.but - a;
+    if (niv.type === 'tout') {   // marron à gauche, jaunes rangés à droite
+      for (let i = 0; i < a; i++) S.push({ k: 'cube', col: 'u', i, c: VERT });
+      for (let i = 0; i < b; i++) S.push({ k: 'cube', col: 'u', i: 10 + i, c: cc });
+      return S;
+    }
+    if (niv.sansRegrouper) {
+      // 5 marron et 5 jaunes en bas (le 10), le reste regroupé dans une même constellation, en haut à droite
+      for (let i = 0; i < 5; i++) S.push({ k: 'cube', col: 'u', i, c: VERT }, { k: 'cube', col: 'u', i: 10 + i, c: cc });
+      for (let i = 0; i < a - 5; i++) S.push({ k: 'cube', col: 'u', i: 15 + i, c: VERT });
+      for (let i = 0; i < b - 5; i++) S.push({ k: 'cube', col: 'u', i: 15 + a - 5 + i, c: cc });
+      return S;
+    }
+    for (let i = 0; i < niv.but; i++) S.push({ k: 'cube', col: 'u', i, c: i < a ? VERT : cc });
+    return S;
+  }
+  const c = cibleDe(niv), S = [];
+  for (let i = 0; i < c.d; i++) S.push({ k: 'carte', col: 'd', i });
+  for (let i = 0; i < c.u; i++) S.push({ k: 'cube', col: 'u', i });
+  return S;
+}
+
+const groupeIndices = new THREE.Group(); plateau.add(groupeIndices);
+function viderIndices() { groupeIndices.children.slice().forEach(o => { o.material.dispose(); o.removeFromParent(); }); }
+function montrerIndices() {
+  viderIndices();
+  if (!state.jeu) return;
+  solutionDe(NIVEAUX[state.niveau]).slice(0, state.indices).forEach(s => {
+    const m = new THREE.Mesh(s.k === 'cube' ? geoCube : mondeCourant() === 2 ? geoSachet : geoCarte, new THREE.MeshBasicMaterial({ color: s.k === 'cube' ? (s.c || VERT) : '#ffffff', transparent: true, opacity: 0.5, depthWrite: false }));
+    const q = placeXZ(s.col, s.i);
+    m.position.set(q.x * U, hauteurPiece(s.k) + 0.0015, q.z * U);
+    groupeIndices.add(sansRaycast(m));
+  });
+}
+
+let dejaReussi = false;
+// catégorie 1 : plateau de 20, colonne de gauche (carrés 0 à 9) puis colonne de droite (10 à 19)
+function verifier20(niv) {
+  const sur = pieces.filter(o => o.parent === plateau && o.userData.place && o.userData.place.col === 'u');
+  const g = sur.filter(o => o.userData.place.i < 10), d = sur.filter(o => o.userData.place.i >= 10);
+  const coulP = COUL_PANIER[niv.pc] || JAUNE, nomP = NOM_COUL[coulP] + 's';
+  const a = (niv.depart || {}).u || 0, P = (niv.depart || {}).panier || 0;
+  const nb = (L, c) => L.filter(o => o.userData.couleur === c).length;
+  const ig = g.map(o => o.userData.place.i).sort((x, y) => x - y), id = d.map(o => o.userData.place.i).sort((x, y) => x - y);
+  const cheminOk = ig.every((v, k) => v === k) && id.every((v, k) => !k || v === id[k - 1] + 1);
+  // attente : la consigne affichée tant qu'on n'a pas validé (elle ne dit pas si c'est juste)
+  const R = (ok, attente, msg = '', coul = '#1d2733', conseil = '') => ({ ok, msg, coul, cible: !msg, attente, conseil });
+  if (state.dixVu && !dixMontre()) { state.dixVu = false; majCadreDix(); } else if (state.dixVu) majCadreDix();
+  const montrer = 'Appuie sur « J’ai fait 10 » quand tu vois deux constellations de 5 pleines.';
+  // quand on perd, on enlève les marron qu'on veut : des trous peuvent apparaître dans la colonne de gauche
+  if (state.chemin && !cheminOk && !(niv.type === 'perte' && state.etape1) && !(niv.type === 'tout' && state.toutVu)) return R(false, '', 'Respecte le chemin Tipont974 dans chaque colonne : bas gauche, bas droite,\ncentre, haut gauche, haut droite, puis la constellation au-dessus.', '#b3122a');
+  if (niv.type === 'deux') {
+    const nm = nb(g, VERT), nj = nb(g, coulP), ordre = g.every(o => o.userData.couleur === VERT || g.every(q => q.userData.couleur !== VERT || q.userData.place.i < o.userData.place.i));
+    state.bravoTxt = `${nm} + ${nj} = 10`;
+    return R(g.length === 10 && !d.length && nm >= 1 && nj >= 1 && ordre, 'Remplis la colonne de gauche : des marron, puis des jaunes.\nEnsuite, valide ton résultat.');
+  }
+  if (niv.type === 'tout') {
+    // 1) on complète en jaune et on annonce le tout (« J’ai fait 8 ») ; 2) on déplace les jaunes à droite pour les recompter
+    const tot = nb(sur, VERT) === a && sur.length === niv.but && nb(sur, coulP) === niv.but - a;
+    if (state.toutVu && !tot) state.toutVu = false;
+    if (!state.toutVu) return R(false, `${a} marron, puis complète en jaune jusqu’à ${niv.but} cubes en tout.\nAppuie sur « J’ai fait ${niv.but} ».`, '', '#1d2733', `Appuie d’abord sur « J’ai fait ${niv.but} ».`);
+    // pas de constellation mélangée (marron et jaunes à part), et chaque couleur lisible (au plus une constellation entamée)
+    const dans = c => sur.filter(o => Math.floor(o.userData.place.i / 5) === c);
+    const coul = [0, 1, 2, 3].map(c => [...new Set(dans(c).map(o => o.userData.couleur))]);
+    const melange = coul.some(L => L.length > 1);
+    const lisibleCoul = cc => [0, 1, 2, 3].filter(c => coul[c][0] === cc && dans(c).length < 5).length <= 1;
+    const range = !melange && lisibleCoul(VERT) && lisibleCoul(coulP);
+    return R(tot && range, `Maintenant, déplace les jaunes pour bien les compter :\nplus de jaunes mélangés aux marron, puis valide ton résultat.`, '', '#1d2733',
+      tot && !range ? 'Les jaunes se comptent mal : déplace-les pour remplir\nune constellation de jaunes, sans marron avec eux.' : '');
+  }
+  // étape 1 : les marron à gauche, les cubes de couleur à part, à droite
+  if (!state.etape1) {
+    if (nb(g, coulP)) return R(false, '', `D’abord, pose les ${nomP} à part, dans la colonne de droite.`, '#c26a00');
+    if (nb(d, VERT)) return R(false, '', 'Les marron vont dans la colonne de gauche.', '#c26a00');
+    if (nb(g, VERT) === a && nb(d, coulP) === P && g.length === a && d.length === P) state.etape1 = true;
+    else return R(false, `Pose ${a} marron dans la colonne de gauche et ${P} ${nomP} à part, à droite.\nQuand c’est fait, le jeu te dira la suite.`);
+  }
+  if (niv.type === 'perte') {
+    const rouges = pieces.filter(o => o.parent === plateau && o.userData.couleur === ROUGE).length;
+    // on doit voir le nombre : au plus une constellation entamée, les autres pleines (6 = 5 et 1, n'importe où)
+    const parC = [0, 1, 2, 3].map(c => sur.filter(o => Math.floor(o.userData.place.i / 5) === c).length);
+    const lisible = parC.filter(n => n > 0 && n < 5).length <= 1;
+    const compte = !rouges && nb(sur, VERT) === niv.but && sur.length === niv.but;
+    if (compte && !lisible) return R(false, 'Maintenant, un marron et un rouge partent ensemble :\nglisse les rouges sur la colonne des marron, puis valide ton résultat.', '', '#1d2733',
+      'On ne voit pas le nombre : complète une constellation de 5\n(déplace des marron), puis valide.');
+    return R(compte,
+      'Maintenant, un marron et un rouge partent ensemble :\nglisse les rouges sur la colonne des marron, puis valide ton résultat.');
+  }
+  const juste = sur.length === niv.but && nb(sur, VERT) === a && nb(sur, coulP) === P;
+  // sous 10 : n'importe quel regroupement, pourvu qu'on voie le nombre (une constellation de 5 pleine)
+  if (niv.but < 10) return R(juste, `Maintenant, regroupe pour qu’on voie le nombre\n(une constellation de 5 pleine), puis valide ton résultat.`);
+  if (niv.sansRegrouper) return R(juste && state.dixVu, 'Où vois-tu 10 ? Appuie sur « J’ai fait 10 », regroupe le reste\ndans une même constellation, puis valide ton résultat.', '', '#1d2733', !state.dixVu ? montrer : '');
+  return R(juste && state.dixVu, 'Maintenant, regroupe pour faire 10 (deux constellations de 5),\nappuie sur « J’ai fait 10 », puis valide ton résultat.', '', '#1d2733', !state.dixVu ? montrer : '');
+}
+// valider : appui sur « Valider ». Sans validation, on ne dit jamais si la réponse est juste.
+function verifier(valider = false) {
+  if (!state.jeu || state.choix) { messageCourant = annonce ? annonce.t : ''; messageCouleur = annonce ? annonce.c : '#1d2733'; annonce = null; dessinerEcran(); return; }
+  const niv = NIVEAUX[state.niveau];
+  const L = lireAbaque(), c = cibleDe(niv);
+  let ok = false, msg = '', coul = '#1d2733', cible = false, attente = '', conseil = '';
+  if (niv.monde === 1) ({ ok, msg, coul, cible, attente, conseil } = verifier20(niv));
+  else {
+  const u = [...L.u].sort((a, b) => a - b);
+  const prefixe = u.every((v, k) => v === k);
+  const suite = u.every((v, k) => !k || v === u[k - 1] + 1);
+  if (L.b.length) { msg = niv.monde === 2 ? `Un paquet, c’est 10 cubes : il y en a ${L.b.length}.\nComplète-le, ou reprends tes cubes.` : `La banque attend une pile de 10 cubes : elle en a ${L.b.length}.\nComplète la pile, ou reprends tes cubes.`; coul = '#c26a00'; }
+  else if (u.length === 10 && !niv.retrait && niv.monde > 1) { msg = niv.monde === 2 ? 'Le plateau est plein : touche « Paquet »\npour faire un paquet de 10.' : 'Le plateau est plein : échange les 10 cubes\ncontre une carte dix à la banque.'; coul = '#c26a00'; }
+  else if (state.chemin && !(prefixe || (niv.retrait && suite))) { msg = 'Respecte le chemin Tipont974 : bas gauche, bas droite,\ncentre, haut gauche, haut droite, puis la constellation au-dessus.'; coul = '#b3122a'; }
+  else if (L.d.length === c.d && u.length === c.u && !pieces.some(o => o.userData.vrac && o.parent === plateau)) ok = true;
+  else if (!L.d.length && !u.length) { msg = 'Pose des cubes sur les carrés du plateau.'; cible = true; }
+  else { msg = 'Ce n’est pas encore ça : regarde bien l’abaque.'; cible = true; }
+  }
+  // partout : on doit voir le nombre, au plus une constellation de 5 entamée
+  if (ok && niv.type !== 'tout' && !lisibleU()) { ok = false; cible = true; conseil = 'On ne voit pas le nombre : regroupe les cubes\npour remplir les constellations de 5, il n’en reste qu’une entamée.'; }
+  // tant qu'on n'a pas validé, on ne révèle pas si c'est juste (sauf réussite déjà validée)
+  if (!valider && (ok || cible) && !(ok && dejaReussi)) {
+    ok = false; dejaReussi = false; cible = false;
+    msg = attente || 'Quand tu as fini, appuie sur « Valider ».'; coul = attente ? '#2b6aa3' : '#6b7785';
+  } else if (valider && !ok) {
+    msg = msg && !cible ? msg : conseil || 'Ce n’est pas encore ça : regarde bien l’abaque.'; coul = coul === '#1d2733' ? '#b3122a' : coul;
+  }
+  if (ok) {
+    if (!dejaReussi) {
+      dejaReussi = true;
+      if (state.reussis[state.niveau] !== 'or') state.reussis[state.niveau] = state.aide ? 'argent' : 'or';
+      fete(); carillon(); sauver();
+      if (compet && compet.etat === 'jeu') niveauReussiCompet();
+    }
+    coul = '#0f8a3b';
+    const pl = state.aides.length > 1 ? 's' : '';
+    msg = state.aide
+      ? (state.reussis[state.niveau] === 'or'
+          ? `Bravo ! (ton étoile d’or est déjà gagnée)`
+          : `Bravo ! Étoile d’argent. Aide${pl} utilisée${pl} : ${listeAides()}\nRefais-le sans aide pour gagner l’étoile d’or !`)
+      : `Bravo ! ${niv.bravo ? (typeof niv.bravo === 'function' ? niv.bravo() : niv.bravo) + '. ' : /[+−]/.test(niv.grand) ? niv.grand + ' = ' + niv.but + '. ' : ''}Étoile d’or gagnée !`;
+    if (compet && compet.etat === 'jeu') msg = `Bravo ! +${PTS[state.niveau]} point${PTS[state.niveau] > 1 ? 's' : ''}`;
+  } else {
+    dejaReussi = false;
+    if (annonce) { msg = annonce.t + (msg && !/\n/.test(annonce.t) && msg !== 'Pas encore… continue !' ? '\n' + msg : ''); coul = annonce.c; }
+  }
+  annonce = null;
+  if (niv.monde >= 2) msg = msg.replace(/cube(s?)/g, 'jeton$1');
+  messageCourant = msg; messageCouleur = coul;
+  dessinerEcran();
+  if (compet && compet.etat === 'jeu') envoyerScore();
+}
+
+function changement() { verifier(); sauver(); }
+
+function noterAide(nom) { if (!state.aides.includes(nom)) state.aides.push(nom); }
+const listeAides = () => state.aides.length ? state.aides.map(a => `« ${a} »`).join(' et ') : 'une aide';
+function allerNiveau(k) {
+  state.niveau = (k + NIVEAUX.length) % NIVEAUX.length;
+  state.indices = 0; state.aide = false; state.aides = []; state.lecture = false; dejaReussi = false; state.etape1 = false; state.dixVu = false; state.toutVu = false;
+  viderPlateau(); viderIndices();
+  const niv = NIVEAUX[state.niveau];
+  preparerPlateau(); poserDepart(niv);
+  changement();
+  try { majBoutons(); } catch (e) {}   // (au démarrage, les boutons n'existent pas encore)
+}
+
+/* --- Confettis --- */
+const confettis = [];
+const geoConf = new THREE.BoxGeometry(0.008, 0.002, 0.012);
+const COUL_CONF = ['#1f8a3a', '#2563c9', '#d8a465', '#e53935', '#f6c700', '#8e44ad'];
+function fete() {
+  for (let k = 0; k < 90; k++) {
+    const m = new THREE.Mesh(geoConf, new THREE.MeshBasicMaterial({ color: COUL_CONF[k % COUL_CONF.length] }));
+    m.position.set((Math.random() - 0.5) * 24 * U * 0.8, 0.25 + Math.random() * 0.15, (Math.random() - 0.5) * 14 * U * 0.8);
+    m.userData.v = new THREE.Vector3((Math.random() - 0.5) * 0.3, Math.random() * 0.6, (Math.random() - 0.5) * 0.3);
+    m.userData.w = new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8);
+    m.userData.vie = 2.6;
+    plateau.add(sansRaycast(m)); confettis.push(m);
+  }
+}
+function majConfettis(dt) {
+  for (let k = confettis.length - 1; k >= 0; k--) {
+    const m = confettis[k], d = m.userData;
+    d.v.y -= 0.9 * dt; d.v.multiplyScalar(0.985);
+    m.position.addScaledVector(d.v, dt);
+    m.rotation.x += d.w.x * dt; m.rotation.y += d.w.y * dt; m.rotation.z += d.w.z * dt;
+    d.vie -= dt;
+    if (d.vie <= 0 || m.position.y < 0.002) { m.removeFromParent(); m.material.dispose(); confettis.splice(k, 1); }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Boutons 3D : colonne de gauche = jeu, colonne de droite = réglages
+   ------------------------------------------------------------------ */
+const boutons = [];
+function creerBouton(x, z, action, couleur, w = 5, d = 2) {
+  const b = new THREE.Mesh(new RoundedBoxGeometry(w * U, 0.6 * U, d * U, 2, 0.004),
+    new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.5 }));
+  b.position.set(x * U, 0.3 * U, z * U);
+  b.castShadow = true;
+  b.userData = { isButton: true, action, dernier: 0, w, d };
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(w * U * 0.95, d * U * 0.95), new THREE.MeshBasicMaterial({ transparent: true }));
+  lab.rotation.x = -Math.PI / 2; lab.position.y = 0.3 * U + 0.0006;
+  b.add(sansRaycast(lab));
+  b.userData.lab = lab;
+  plateau.add(b);
+  boutons.push(b);
+  return b;
+}
+function setTexteBouton(b, texte) {
+  if (b.userData.texte === texte) return;
+  b.userData.texte = texte;
+  const m = b.userData.lab.material;
+  if (m.map) m.map.dispose();
+  const dw = b.userData.w / 5, dd = b.userData.d / 2;
+  m.map = texteTexture(texte, { w: Math.round(320 * dw), h: Math.round(128 * dd), couleur: '#fff', taille: Math.round(42 * Math.min(dd, 1.25)) });
+  m.needsUpdate = true;
+}
+function setImageBouton(b, dessin) {
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(64 * b.userData.w); cv.height = Math.round(64 * b.userData.d);
+  dessin(cv.getContext('2d'), cv.width, cv.height);
+  const m = b.userData.lab.material;
+  if (m.map) m.map.dispose();
+  m.map = new THREE.CanvasTexture(cv); m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = 4;
+  m.needsUpdate = true; b.userData.texte = null;
+}
+const BX_G = -16, BX_D = 16, BZ = [-6, -3, 0, 3, 6];
+const B = {
+  prec:    creerBouton(BX_G, BZ[2], 'prec', '#3a5a8c'),   // près de « Recommencer »
+  suiv:    creerBouton(BX_G, BZ[3], 'suiv', '#3a5a8c'),
+  lecture: creerBouton(BX_G, BZ[0], 'lecture', '#c26a00'),
+  indice:  creerBouton(BX_G, BZ[1], 'indice', '#7a4fb0'),
+  recom:   creerBouton(BX_G, BZ[4], 'recom', '#a12b2b'),
+  valider: creerBouton(BX_D, BZ[4] - 0.9, 'valider', '#0f8a3b', 6, 3.4),   // en bas à droite
+  dix:     creerBouton(-8.5, 9.15, 'dix', '#8b5a2b', 6, 2.2),   // en bas à gauche, sous le plateau blanc
+  chemin:  creerBouton(BX_D, BZ[0], 'chemin', '#4b5563'),
+  mode:    creerBouton(BX_D, BZ[2], 'mode', '#2f7a4a'),
+  centre:  creerBouton(BX_D, BZ[1], 'centre', '#4b5563'),
+  joueur:  creerBouton(BX_G, -9, 'joueur', '#c99a06'),
+};
+// Écran « Qui joue ? » : tuiles posées sur le tapis
+const TUILES_ANIMAUX = AVATARS.map((_, k) => creerBouton(-10 + 4 * k, -3.2, 'avatar:' + k, '#efe3c6', 3.6, 3.6));
+const TUILES_CASQ = CASQUETTES.map((c, k) => creerBouton(-8 + 4 * k, 1.4, 'casq:' + k, c.c, 3.4, 2.2));
+const B_GO = creerBouton(5, 5, 'go', '#0f8a3b', 9, 2.6);
+const B_RAZ = creerBouton(-6.5, 5, 'raz', '#a12b2b', 6, 2);
+const TUILES_CHOIX = [...TUILES_ANIMAUX, ...TUILES_CASQ, B_GO, B_RAZ];
+let confirmRaz = 0;
+function majChoix() {
+  TUILES_ANIMAUX.forEach((b, k) => setImageBouton(b, (g, w, h) => {
+    g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, h);
+    dessinerAvatar(g, k, sel.c, w * 0.08, h * 0.08, w * 0.84);
+    if (k === sel.a) { g.lineWidth = 16; g.strokeStyle = '#f5b301'; g.strokeRect(8, 8, w - 16, h - 16); }
+  }));
+  TUILES_CASQ.forEach((b, k) => setImageBouton(b, (g, w, h) => {
+    g.fillStyle = CASQUETTES[k].c; g.fillRect(0, 0, w, h);
+    g.fillStyle = k === 2 ? '#3a2e00' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `bold ${Math.round(h * 0.3)}px system-ui, sans-serif`;
+    g.fillText((k === sel.c ? '✓ ' : '') + CASQUETTES[k].nom, w / 2, h / 2);
+    if (k === sel.c) { g.lineWidth = 12; g.strokeStyle = '#fff'; g.strokeRect(6, 6, w - 12, h - 12); }
+  }));
+  setTexteBouton(B_GO, 'C’est parti !');
+  setTexteBouton(B_RAZ, confirmRaz ? 'Confirmer ?' : 'Remettre à zéro');
+  dessinerEcran();
+}
+function ouvrirChoix() {
+  if (state.choix) return;
+  sauver();
+  viderPlateau(); viderIndices();
+  state.choix = true;
+  groupeDistrib.visible = false; tapis.visible = false;
+  if (state.joueur) [sel.a, sel.c] = state.joueur.split('-').map(Number);
+  majChoix(); majBoutons();
+}
+function fermerChoix() {
+  state.choix = false;
+  groupeDistrib.visible = true; tapis.visible = true;
+  if (!state.jeu) entrerBac(); else allerNiveau(state.niveau);
+  majBoutons();
+}
+function choisirJoueur() {
+  const k = cleJoueur(sel.a, sel.c);
+  if (!profils[k]) profils[k] = { reussis: {}, bac: {} };
+  state.joueur = k;
+  state.reussis = profils[k].reussis;
+  bacASable = profils[k].bac || {};
+  state.choix = false; state.jeu = true;
+  groupeDistrib.visible = true; tapis.visible = true;
+  const prochain = NIVEAUX.findIndex((_, i) => !state.reussis[i]);
+  allerNiveau(prochain < 0 ? 0 : prochain);
+  messageCourant = `Bonjour ${AVATARS[sel.a].nom.replace(/^(Le |La )/, '').toLowerCase()} à la casquette ${CASQUETTES[sel.c].nom} !`;
+  messageCouleur = '#2b6aa3';
+  dessinerEcran(); majBoutons(); carillon();
+}
+function majBoutons() {
+  setTexteBouton(B.prec, '◀ Défi');
+  setTexteBouton(B.suiv, 'Défi ▶');
+  setTexteBouton(B.lecture, state.lecture ? 'Lecture : oui' : 'Lire l’abaque');
+  setTexteBouton(B.indice, 'Indice');
+  setTexteBouton(B.recom, confirmRecom ? 'Confirmer ?' : 'Recommencer');
+  setTexteBouton(B.mode, confirmMode ? 'Confirmer ?' : state.jeu ? 'Mode : défis' : 'Mode : bac à sable');
+  setTexteBouton(B.chemin, state.chemin ? 'Chemin : imposé' : 'Chemin : libre');
+  setTexteBouton(B.centre, 'Recentrer');
+  setTexteBouton(B.valider, '✔ Valider');
+  { const nv = NIVEAUX[state.niveau]; setTexteBouton(B.dix, nv && nv.type === 'tout' ? `J’ai fait ${nv.but}` : 'J’ai fait 10'); }
+  setTexteBouton(B.joueur, state.choix ? 'Annuler' : 'Changer de joueur');
+  for (const k of ['prec', 'suiv', 'valider']) B[k].visible = state.jeu && !state.choix;
+  B.lecture.visible = false;   // les réponses se lisent en paquets de 10 et jetons seuls, sur l'abaque
+  B.indice.visible = false;   // pas d'indice (retiré à la demande de l'enseignant)
+  B.dix.visible = state.jeu && !state.choix && NIVEAUX[state.niveau].monde === 1 && !['perte', 'deux'].includes(NIVEAUX[state.niveau].type) && (NIVEAUX[state.niveau].but >= 10 || NIVEAUX[state.niveau].type === 'tout') && !(compet && compet.etat === 'fin');
+  B.recom.visible = B.mode.visible = B.chemin.visible = B.centre.visible = !state.choix;
+  B.joueur.visible = !state.choix || !!state.joueur;
+  TUILES_CHOIX.forEach(b => (b.visible = state.choix));
+  if (compet && compet.etat !== 'attente') {
+    // en tournoi : pas d'aide, pas de changement de joueur ni de mode, chemin fixé par l'animateur
+    for (const k of ['lecture', 'indice', 'mode', 'joueur', 'chemin']) B[k].visible = false;
+    if (compet.etat === 'fin') B.prec.visible = B.suiv.visible = B.recom.visible = B.valider.visible = false;
+  }
+}
+let confirmRecom = 0, confirmMode = 0;
+function appuyer(b) {
+  if (!b.visible) return;
+  const t = performance.now();
+  if (t - b.userData.dernier < 700) return;
+  b.userData.dernier = t;
+  initAudio(); clic();
+  b.scale.y = 0.5; setTimeout(() => (b.scale.y = 1), 150);
+  switch (b.userData.action) {
+    case 'prec':
+    case 'suiv': {
+      const sens = b.userData.action === 'suiv' ? 1 : -1;
+      if (compet && compet.etat === 'jeu') { const k = defiLibre(state.niveau, sens); if (k >= 0) allerNiveau(k); }
+      else allerNiveau(state.niveau + sens);
+      break;
+    }
+    case 'dix':
+      if (compet && compet.etat !== 'jeu') break;
+      faitDix();
+      break;
+    case 'valider':
+      if (compet && compet.etat !== 'jeu') break;
+      verifier(true);
+      break;
+    case 'lecture':
+      state.lecture = !state.lecture;
+      if (state.lecture) { state.aide = true; noterAide('Lire l’abaque'); }
+      verifier();
+      if (state.lecture && !dejaReussi) { messageCourant = 'Aide « Lire l’abaque » : ce défi donnera une étoile d’argent.'; messageCouleur = '#6b7785'; dessinerEcran(); }
+      break;
+    case 'indice':
+      state.indices = Math.min(state.indices + 1, solutionDe(NIVEAUX[state.niveau]).length);
+      state.aide = true; noterAide('Indice'); montrerIndices();
+      messageCourant = 'Aide « Indice » : ce défi donnera une étoile d’argent.'; messageCouleur = '#6b7785'; dessinerEcran();
+      break;
+    case 'recom':
+      if (state.jeu || (confirmRecom && t - confirmRecom < 2500)) {
+        confirmRecom = 0;
+        if (state.jeu) allerNiveau(state.niveau);
+        else { viderPlateau(); changement(); }
+      } else {
+        confirmRecom = t;
+        setTimeout(() => { if (confirmRecom === t) { confirmRecom = 0; majBoutons(); } }, 2500);
+      }
+      break;
+    case 'joueur': state.choix ? fermerChoix() : ouvrirChoix(); break;
+    case 'go': choisirJoueur(); break;
+    case 'raz':
+      if (confirmRaz && t - confirmRaz < 2500) {
+        confirmRaz = 0;
+        const k = cleJoueur(sel.a, sel.c);
+        if (profils[k]) {
+          profils[k] = { reussis: {}, bac: {} };
+          if (state.joueur === k) { state.reussis = profils[k].reussis; bacASable = {}; }
+          sauver();
+        }
+        majChoix();
+      } else {
+        confirmRaz = t; majChoix();
+        setTimeout(() => { if (confirmRaz === t) { confirmRaz = 0; majChoix(); } }, 2500);
+      }
+      break;
+    case 'mode':
+      if (confirmMode && t - confirmMode < 2500) { confirmMode = 0; changerMode(); }
+      else { confirmMode = t; setTimeout(() => { if (confirmMode === t) { confirmMode = 0; majBoutons(); } }, 2500); }
+      break;
+    case 'chemin': state.chemin = !state.chemin; changement(); break;
+    case 'centre': recentrer(); break;
+    default: {
+      const [type, v] = b.userData.action.split(':');
+      if (type === 'avatar') sel.a = +v;
+      if (type === 'casq') sel.c = +v;
+      confirmRaz = 0; majChoix();
+    }
+  }
+  majBoutons();
+}
+
+/* ------------------------------------------------------------------
+   Sauvegarde locale (le bac à sable garde ses deux abaques)
+   ------------------------------------------------------------------ */
+let bacASable = {};   // { t: [...], g: [...] }
+const serialiser = () => pieces.filter(p => p.parent === plateau).map(p => ({ k: p.userData.k, v: p.userData.v, c: p.userData.couleur, pl: p.userData.place, p: p.position.toArray() }));
+function restaurer(liste) {
+  for (const it of liste || []) {
+    const p = ajouterPiece(it.k, it.v, it.c);
+    if (it.pl && ['d', 'u'].includes(it.pl.col) && it.pl.i < nbPlaces(it.pl.col) && !placeOccupee(it.pl.col, it.pl.i, p)) placerSur(p, it.pl.col, it.pl.i);
+    else { p.position.fromArray(it.p); poser(p, true); }
+  }
+}
+function sauver() {
+  if (!state.jeu && !state.choix) bacASable[plat.type] = serialiser();
+  if (state.joueur) profils[state.joueur] = { reussis: state.reussis, bac: bacASable };
+  try {
+    localStorage.setItem(STORE, JSON.stringify({ jeu: state.jeu, niveau: state.niveau, chemin: state.chemin, joueur: state.joueur, profils }));
+  } catch (e) {}
+}
+function charger() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (!d) return;
+    Object.assign(state, { jeu: d.jeu ?? true, niveau: Math.min(d.niveau ?? 0, NIVEAUX.length - 1), chemin: d.chemin ?? true });
+    profils = d.profils || {};
+    state.joueur = d.joueur || null;
+    if (state.joueur && profils[state.joueur]) {
+      state.reussis = profils[state.joueur].reussis || {};
+      bacASable = profils[state.joueur].bac || {};
+    } else state.joueur = null;
+  } catch (e) {}
+}
+function entrerBac() {
+  viderPlateau(); viderIndices();
+  preparerPlateau();
+  restaurer(bacASable[plat.type]);
+  changement();
+}
+function changerMode() {
+  if (!state.jeu) bacASable[plat.type] = serialiser();
+  state.jeu = !state.jeu;
+  state.indices = 0; state.aide = false; state.aides = []; state.lecture = false; dejaReussi = false;
+  if (state.jeu) allerNiveau(state.niveau); else entrerBac();
+}
+
+/* ------------------------------------------------------------------
+   Saisie (commune casque / ordinateur)
+   ------------------------------------------------------------------ */
+const prises = [null, null];
+function estTenue(o) { return prises.some(p => p && p.obj === o); }
+
+function cibleProche(pMonde) {
+  let best = null, bestD = Infinity;
+  const loc = new THREE.Vector3();
+  for (const p of [...pieces, ...distributeurs]) {
+    if (p.parent !== plateau && p.parent !== groupeDistrib) continue;
+    if (!p.visible) continue;
+    loc.copy(pMonde); p.worldToLocal(loc);
+    const r = p.userData.k === 'cube' ? CUBE * U / 2 : CARTE.d * U / 2, h = hauteurPiece(p.userData.k);
+    const dxz = Math.hypot(loc.x, loc.z), dy = Math.abs(loc.y);
+    if (dxz > r + TOL || dy > h + TOL) continue;
+    const d = Math.hypot(Math.max(0, dxz - r), Math.max(0, dy - h)) + dxz * 1e-3;
+    if (d < bestD) { best = p; bestD = d; }
+  }
+  return best;
+}
+function surDalle(pMonde) {
+  const loc = dalle.worldToLocal(pMonde.clone());
+  return Math.abs(loc.x) <= dalleHalf.x + TOL && Math.abs(loc.z) <= dalleHalf.z + TOL && Math.abs(loc.y) <= dalleHalf.y + TOL;
+}
+function copieDistrib(d) {
+  const p = ajouterPiece(d.userData.k, d.userData.v, d.userData.couleur);
+  p.position.copy(d.position); p.quaternion.copy(d.quaternion);
+  return p;
+}
+function prendre(i, cible, tenant) {
+  if (compet && compet.etat === 'fin') return;
+  if (cible.userData.distributeur) cible = copieDistrib(cible);
+  prises.forEach((p, k) => { if (p && p.obj === cible && k !== i) prises[k] = null; });
+  if (cible !== plateau) cible.userData.place = null;
+  tenant.updateMatrixWorld(true);
+  tenant.attach(cible);
+  prises[i] = { obj: cible, tenant };
+  if (cible !== plateau) verifier();
+}
+function lacher(i) {
+  const p = prises[i];
+  if (!p) return;
+  prises[i] = null;
+  if (p.obj === plateau) {
+    scene.attach(plateau);
+    const e = new THREE.Euler().setFromQuaternion(plateau.quaternion, 'YXZ');
+    plateau.rotation.set(0, e.y, 0);
+  } else {
+    plateau.attach(p.obj);
+    poser(p.obj);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Casque : manettes et mains
+   ------------------------------------------------------------------ */
+const fabManette = new XRControllerModelFactory();
+const fabMain = new XRHandModelFactory();
+const ctrls = [], grips = [], mains = [], modelesMain = [], ancres = [], rayons = [];
+const raycaster = new THREE.Raycaster();
+const _mat = new THREE.Matrix4();
+
+function rayonDepuis(ctrl) {
+  _mat.identity().extractRotation(ctrl.matrixWorld);
+  raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+  raycaster.ray.direction.set(0, 0, -1).applyMatrix4(_mat);
+  raycaster.far = 4;
+}
+function premierImpact(cibles) {
+  const hits = raycaster.intersectObjects(cibles, true);
+  for (const h of hits) {
+    let o = h.object;
+    while (o && !o.userData.isPiece && !o.userData.isButton && !o.userData.isTableau && !o.userData.isBanque) o = o.parent;
+    if (o && !estTenue(o) && o.visible && (!o.parent || o.parent.visible)) return { obj: o, distance: h.distance, uv: h.uv, point: h.point };
+  }
+  return null;
+}
+const ciblesRayon = () => [...pieces.filter(p => p.parent === plateau), ...(groupeDistrib.visible ? distributeurs : []), ...boutons.filter(b => b.visible), tableau, classement, ...(groupeDistrib.visible ? [zoneBanque] : [])];
+
+function pointPince(i, out) {
+  const j = mains[i].joints;
+  const a = j && j['index-finger-tip'], b = j && j['thumb-tip'];
+  if (!a || !b) return false;
+  a.getWorldPosition(out); b.getWorldPosition(_v);
+  out.add(_v).multiplyScalar(0.5);
+  return true;
+}
+function majAncre(i) {
+  const j = mains[i].joints;
+  if (!j || !j['wrist']) return;
+  if (pointPince(i, ancres[i].position)) {
+    j['wrist'].getWorldQuaternion(ancres[i].quaternion);
+    ancres[i].updateMatrixWorld(true);
+  }
+}
+
+for (let i = 0; i < 2; i++) {
+  const c = renderer.xr.getController(i);
+  c.userData.source = null;
+  c.addEventListener('connected', e => { c.userData.source = e.data; });
+  c.addEventListener('disconnected', () => { lacher(i); c.userData.source = null; });
+  const debut = () => {
+    if (prises[i]) return;
+    const src = c.userData.source;
+    const p = new THREE.Vector3();
+    let tenant;
+    if (src && src.hand) { if (!pointPince(i, p)) return; majAncre(i); tenant = ancres[i]; }
+    else { grips[i].getWorldPosition(p); tenant = grips[i]; }
+    const proche = cibleProche(p);
+    if (proche) return prendre(i, proche, tenant);
+    rayonDepuis(c);
+    const hit = premierImpact(ciblesRayon());
+    if (hit && hit.obj.userData.isButton) return appuyer(hit.obj);
+    if (hit && hit.obj.userData.isTableau) return clicTableau(hit.uv, !!hit.obj.userData.classement);
+    if (hit && hit.obj.userData.isBanque) return toucherBanque();
+    if (hit) return prendre(i, hit.obj, c);
+    if (surDalle(p)) return prendre(i, plateau, tenant);
+  };
+  c.addEventListener('selectstart', debut);
+  c.addEventListener('squeezestart', debut);
+  c.addEventListener('selectend', () => lacher(i));
+  c.addEventListener('squeezeend', () => lacher(i));
+
+  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]);
+  const ligne = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x4f7cff, transparent: true, opacity: 0.8 }));
+  c.add(sansRaycast(ligne));
+  rayons.push(ligne);
+  scene.add(c); ctrls.push(c);
+
+  const g = renderer.xr.getControllerGrip(i);
+  g.add(fabManette.createControllerModel(g));
+  scene.add(g); grips.push(g);
+
+  const h = renderer.xr.getHand(i);
+  const mod = fabMain.createHandModel(h, 'mesh');
+  h.add(mod); scene.add(h);
+  mains.push(h); modelesMain.push(mod);
+
+  const a = new THREE.Object3D(); scene.add(a); ancres.push(a);
+}
+
+/* ------------------------------------------------------------------
+   Sessions VR / réalité mixte
+   ------------------------------------------------------------------ */
+let enAR = false, compteRecentrage = 0;
+const btnVR = document.getElementById('btnVR'), btnAR = document.getElementById('btnAR'), msg = document.getElementById('msg');
+
+async function lancer(mode) {
+  initAudio();
+  try {
+    const session = await navigator.xr.requestSession(mode, { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
+    enAR = mode === 'immersive-ar';
+    scene.background = enAR ? null : FOND;
+    // en VR le fond doit être opaque (sinon le casque peut afficher du noir) ; en AR il est transparent
+    renderer.setClearColor(enAR ? 0x000000 : FOND, enAR ? 0 : 1);
+    decor.visible = !enAR;
+    modelesMain.forEach(m => (m.visible = !enAR));
+    session.addEventListener('end', () => {
+      [0, 1].forEach(lacher);
+      scene.background = FOND; decor.visible = true; enAR = false;
+      renderer.setClearColor(FOND, 1);
+      document.getElementById('panneau').style.display = '';
+    });
+    await renderer.xr.setSession(session);
+    document.getElementById('panneau').style.display = 'none';
+    compteRecentrage = 20;
+  } catch (e) {
+    msg.textContent = 'Impossible de démarrer : ' + e.message;
+  }
+}
+
+/* --- Notice déroulante : l'onglet s'ouvre selon l'appareil détecté --- */
+const notice = document.getElementById('notice');
+function ongletNotice(o) { notice.querySelectorAll('[data-o]').forEach(el => el.classList.toggle('actif', el.dataset.o === o)); }
+notice.querySelectorAll('.onglets button').forEach(b => (b.onclick = () => ongletNotice(b.dataset.o)));
+let ongletAppareil = matchMedia('(pointer: coarse)').matches ? 'tablette' : 'ordi';
+ongletNotice(ongletAppareil);
+document.getElementById('btnAide').onclick = () => { notice.hidden = !notice.hidden; };
+document.getElementById('fermerAide').onclick = () => { notice.hidden = true; };
+/* --- Application installable (PWA) --- */
+if ('serviceWorker' in navigator && window.isSecureContext && !/claude/.test(location.hostname)) {
+  try { navigator.serviceWorker.register('./sw.js').catch(() => {}); } catch (e) {}
+}
+const btnInstaller = document.getElementById('btnInstaller'), astuceIOS = document.getElementById('astuceIOS');
+const dejaInstallee = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
+const dansCadre = window.self !== window.top;
+let invitation = null;
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); invitation = e;
+  if (!dejaInstallee) btnInstaller.hidden = false;
+});
+addEventListener('appinstalled', () => { btnInstaller.hidden = true; invitation = null; });
+const estIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (estIOS && !dejaInstallee && !dansCadre) btnInstaller.hidden = false;
+btnInstaller.onclick = async () => {
+  if (invitation) { invitation.prompt(); const r = await invitation.userChoice; if (r.outcome === 'accepted') btnInstaller.hidden = true; invitation = null; }
+  else if (estIOS) astuceIOS.hidden = !astuceIOS.hidden;
+};
+document.getElementById('fermerIOS').onclick = () => (astuceIOS.hidden = true);
+
+btnVR.onclick = () => lancer('immersive-vr');
+const panneau = document.getElementById('panneau'), btnReplier = document.getElementById('replier');
+function replier(oui) { panneau.classList.toggle('replie', oui); btnReplier.textContent = oui ? '+' : '–'; }
+document.getElementById('entete').onclick = () => replier(!panneau.classList.contains('replie'));
+btnAR.onclick = () => lancer('immersive-ar');
+
+(async () => {
+  if (!window.isSecureContext) { msg.textContent = 'La page doit être servie en HTTPS pour le casque.'; replier(true); return; }
+  if (!navigator.xr) { msg.textContent = 'Pas de casque ici : tu joues à la souris ou au doigt.'; replier(true); return; }
+  try { btnVR.disabled = !(await navigator.xr.isSessionSupported('immersive-vr')); } catch (e) {}
+  if (!btnVR.disabled) ongletNotice(ongletAppareil = 'casque');
+  try { btnAR.disabled = !(await navigator.xr.isSessionSupported('immersive-ar')); } catch (e) {}
+  if (btnVR.disabled && btnAR.disabled) { msg.textContent = 'Pas de casque détecté : mode ordinateur ou tablette.'; replier(true); }
+})();
+
+function recentrer() {
+  if (!renderer.xr.isPresenting) {
+    plateau.position.set(0, 0.8, -0.04); plateau.rotation.set(0, 0, 0);
+    cadrer();
+    return;
+  }
+  const cam = renderer.xr.getCamera();
+  const p = cam.getWorldPosition(new THREE.Vector3());
+  const d = cam.getWorldDirection(new THREE.Vector3()); d.y = 0;
+  if (d.lengthSq() < 1e-6) d.set(0, 0, -1);
+  d.normalize();
+  plateau.position.set(p.x + d.x * 0.5, Math.max(0.45, p.y - 0.55), p.z + d.z * 0.5);
+  plateau.rotation.set(0, Math.atan2(-d.x, -d.z), 0);
+}
+
+/* ------------------------------------------------------------------
+   Ordinateur et tablette : souris / doigt
+   ------------------------------------------------------------------ */
+const souris = new THREE.Vector2();
+let glisse = null, survol = null;
+const planGlisse = new THREE.Plane();
+function rayonSouris(e) {
+  const rc = renderer.domElement.getBoundingClientRect();
+  souris.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+  raycaster.setFromCamera(souris, camera);
+  raycaster.far = 50;
+}
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (renderer.xr.isPresenting || e.button !== 0) return;
+  if (glisse) return;
+  rayonSouris(e);
+  const h = premierImpact(ciblesRayon());
+  if (!h) return;
+  let o = h.obj;
+  if (o.userData.isButton) { appuyer(o); return; }
+  if (o.userData.isTableau) { clicTableau(h.uv, !!o.userData.classement); return; }
+  if (o.userData.isBanque) { toucherBanque(); return; }
+  if (compet && compet.etat === 'fin') return;
+  const point = h.point.clone();
+  const nouveau = !!o.userData.distributeur;
+  if (nouveau) o = copieDistrib(o);
+  o.userData.place = null;
+  orbit.enabled = false;
+  const haut = new THREE.Vector3(0, 1, 0).applyQuaternion(plateau.quaternion);
+  planGlisse.setFromNormalAndCoplanarPoint(haut, plateau.localToWorld(new THREE.Vector3(0, hauteurPiece(o.userData.k), 0)));
+  const ptPlan = new THREE.Vector3();
+  if (!raycaster.ray.intersectPlane(planGlisse, ptPlan)) ptPlan.copy(point);
+  const decalage = o.getWorldPosition(new THREE.Vector3()).sub(ptPlan);
+  // au doigt, la pièce se tient un peu au-dessus du doigt pour rester visible
+  const doigt = e.pointerType === 'touch' ? new THREE.Vector3(0, 0, -1.6 * U).applyQuaternion(plateau.quaternion) : new THREE.Vector3();
+  glisse = { r: o, decalage, doigt, id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), nouveau, vrac: !!o.userData.vrac, bouge: false, depart: o.position.clone() };
+  o.position.y += 0.004;
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (renderer.xr.isPresenting) return;
+  rayonSouris(e);
+  if (glisse) {
+    if (e.pointerId !== glisse.id) return;
+    if (!glisse.bouge && Math.hypot(e.clientX - glisse.x, e.clientY - glisse.y) < 8) return;   // encore un simple toucher
+    glisse.bouge = true;
+    const pt = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(planGlisse, pt)) {
+      pt.add(glisse.decalage).add(glisse.doigt);
+      glisse.r.position.copy(plateau.worldToLocal(pt));
+      glisse.r.position.y = hauteurPiece(glisse.r.userData.k) + 0.006;
+    }
+  } else {
+    const h = premierImpact(ciblesRayon());
+    survol = h && h.obj.userData.isPiece && !h.obj.userData.distributeur ? h.obj : null;
+    renderer.domElement.style.cursor = h ? 'pointer' : 'default';
+  }
+});
+const finGlisse = e => {
+  if (!glisse || (e && e.pointerId !== glisse.id)) return;
+  const g = glisse, r = g.r;
+  glisse = null; orbit.enabled = true;
+  if (!g.bouge && (g.nouveau || g.vrac)) { placerAuto(r); return; }        // toucher la réserve : directement dans les unités
+  if (!g.bouge) r.position.copy(g.depart);                       // simple toucher sur une pièce posée : elle reste
+  poser(r);
+  survol = r.parent ? r : null;
+};
+renderer.domElement.addEventListener('pointerup', finGlisse);
+renderer.domElement.addEventListener('pointercancel', finGlisse);
+renderer.domElement.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  const r = glisse ? glisse.r : survol;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && r && !r.userData.distributeur && !(compet && compet.etat === 'fin')) {
+    if (glisse && glisse.r === r) { glisse = null; orbit.enabled = true; }
+    supprimer(r); survol = null;
+  }
+});
+function cadrer() {
+  const v = VUES[vue];
+  const k = Math.max(1, 1.3 / camera.aspect);
+  camera.position.copy(v.cible).add(v.pos.clone().sub(v.cible).multiplyScalar(k));
+  orbit.target.copy(v.cible); orbit.update();
+}
+const btnVue = document.getElementById('btnVue');
+btnVue.textContent = vue === '3d' ? 'Vue de dessus' : 'Vue 3D';
+btnVue.onclick = () => {
+  vue = vue === '3d' ? 'dessus' : '3d';
+  btnVue.textContent = vue === '3d' ? 'Vue de dessus' : 'Vue 3D';
+  cadrer();
+};
+document.getElementById('btnCadre').onclick = () => cadrer();
+const majPaysage = () => { document.getElementById('paysage').hidden = !(matchMedia('(pointer: coarse)').matches && innerHeight > innerWidth * 1.15); };
+majPaysage();
+addEventListener('resize', () => {
+  majPaysage();
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  cadrer();
+});
+cadrer();
+
+/* ------------------------------------------------------------------
+   Démarrage et boucle
+   ------------------------------------------------------------------ */
+const PTS = NIVEAUX.map(n => n.pts);
+charger();
+if (state.jeu) allerNiveau(state.niveau); else entrerBac();
+majBoutons();
+if (!state.joueur) ouvrirChoix();
+
+const enSurvol = new Set();
+const tmp = new THREE.Vector3();
+const horloge = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(horloge.getDelta(), 0.05);
+  enSurvol.clear();
+
+  if (renderer.xr.isPresenting) {
+    if (compteRecentrage > 0 && --compteRecentrage === 0) recentrer();
+    for (let i = 0; i < 2; i++) {
+      const c = ctrls[i], src = c.userData.source;
+      if (!src) { rayons[i].visible = false; continue; }
+      const main = !!src.hand;
+      if (main) majAncre(i);
+      let p = null;
+      if (main) { if (pointPince(i, tmp)) p = tmp; }
+      else { grips[i].getWorldPosition(tmp); p = tmp; }
+      const proche = !prises[i] && p ? cibleProche(p) : null;
+      if (proche) enSurvol.add(proche);
+      rayons[i].visible = !prises[i] && !proche;
+      if (rayons[i].visible) {
+        rayonDepuis(c);
+        const hit = premierImpact(ciblesRayon());
+        rayons[i].scale.z = hit ? hit.distance : (main ? 0.25 : 1.2);
+        if (hit && hit.obj.userData.isPiece) enSurvol.add(hit.obj);
+      }
+      if (main && mains[i].joints && mains[i].joints['index-finger-tip']) {
+        mains[i].joints['index-finger-tip'].getWorldPosition(tmp);
+        // on n'appuie que si le bout de l'index arrive PAR LE DESSUS du bouton
+        for (const b of boutons) {
+          if (!b.visible) continue;
+          const l = b.worldToLocal(tmp.clone());
+          const dedans = Math.abs(l.x) < b.userData.w / 2 * U && Math.abs(l.z) < b.userData.d / 2 * U;
+          const haut = 0.3 * U;
+          const avant = b.userData.doigt && b.userData.doigt[i];
+          if (dedans && avant !== undefined && avant > haut + 0.004 && l.y <= haut + 0.002 && l.y > -0.02) appuyer(b);
+          (b.userData.doigt || (b.userData.doigt = []))[i] = dedans ? l.y : undefined;
+        }
+      }
+    }
+  } else {
+    orbit.update();
+    if (survol) enSurvol.add(survol);
+  }
+
+  for (const r of [...pieces, ...distributeurs]) {
+    const e = estTenue(r) || (glisse && glisse.r === r) ? 0x444444 : enSurvol.has(r) ? 0x2a2a2a : 0x000000;
+    const mt = matDe(r); if (mt.emissive.getHex() !== e) mt.emissive.setHex(e);
+  }
+  majConfettis(dt);
+  const a = 0.3 + 0.3 * (0.5 + 0.5 * Math.sin(horloge.elapsedTime * 4));
+  for (const g of groupeIndices.children) g.material.opacity = a;
+
+  soleil.position.set(plateau.position.x + 0.5, plateau.position.y + 1.4, plateau.position.z + 0.6);
+  soleil.target.position.copy(plateau.position);
+
+  renderer.render(scene, camera);
+});
+
+/* ==================================================================
+   TOURNOI : messages échangés via un relais MQTT public (sur Internet,
+   fonctionne aussi en partage 4G). ?local dans l'adresse = test entre
+   onglets d'un même navigateur, sans réseau.
+   ================================================================== */
+const RELAIS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081'];
+const monId = Math.random().toString(36).slice(2, 10);
+
+async function connecter(code, recevoir, surEtat) {
+  const sujet = 'tipont974-banque/v1/' + code;
+  if (new URLSearchParams(location.search).has('local')) {
+    const bc = new BroadcastChannel(sujet);
+    bc.onmessage = e => recevoir(e.data);
+    setTimeout(() => surEtat(true), 50);
+    return { envoyer: m => bc.postMessage({ ...m, de: monId }), fermer: () => bc.close() };
+  }
+  const { connect } = await import('https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.esm.js');
+  for (const url of RELAIS) {
+    let client;
+    try { client = connect(url, { clientId: 'tipont_' + monId + '_' + Math.random().toString(36).slice(2, 6), connectTimeout: 6000, reconnectPeriod: 2000, keepalive: 30 }); }
+    catch (e) { continue; }
+    const ok = await new Promise(res => {
+      const t = setTimeout(() => res(false), 7000);
+      client.once('connect', () => { clearTimeout(t); res(true); });
+    });
+    if (!ok) { client.end(true); continue; }
+    client.subscribe(sujet);
+    client.on('message', (_, buf) => { try { const m = JSON.parse(buf.toString()); if (m.de !== monId) recevoir(m); } catch (e) {} });
+    client.on('connect', () => surEtat(true));
+    client.on('offline', () => surEtat(false));
+    surEtat(true);
+    return { envoyer: m => client.publish(sujet, JSON.stringify({ ...m, de: monId })), fermer: () => client.end(true) };
+  }
+  throw new Error('aucun relais joignable');
+}
+const formatTemps = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const tempsRestant = () => compet && compet.fin ? (compet.fin - Date.now()) / 1000 : 0;
+function avatarURL(cleAv, taille = 96) {
+  const [a, c] = String(cleAv).split('-').map(Number);
+  if (!AVATARS[a] || !CASQUETTES[c]) return '';
+  const cv = document.createElement('canvas'); cv.width = cv.height = taille;
+  dessinerAvatar(cv.getContext('2d'), a, c, 4, 4, taille - 8);
+  return cv.toDataURL();
+}
+const echapper = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const messageReseau = () => dansCadre
+  ? 'Pas de connexion au relais. Ouverte depuis claude.ai, la page ne peut pas joindre le relais du tournoi : ouvre la version en ligne du jeu.'
+  : 'Impossible de se connecter (Internet ?). Réessaie.';
+
+/* ---------------- Côté joueur ---------------- */
+const $ = id => document.getElementById(id);
+const pCompet = $('pCompet');
+function vueCompet(v) { ['cAccueil', 'cCode', 'cAttente'].forEach(id => ($(id).hidden = id !== v)); }
+$('btnCompet').onclick = () => {
+  if (arene) { $('arene').hidden = false; return; }
+  pCompet.hidden = !pCompet.hidden;
+  vueCompet(compet ? 'cAttente' : 'cAccueil');
+};
+document.querySelectorAll('.fermer[data-f]').forEach(b => (b.onclick = () => ($(b.dataset.f).hidden = true)));
+$('cRejoindre').onclick = () => {
+  vueCompet('cCode');
+  const moi = state.joueur || '0-0';
+  const [a, c] = moi.split('-').map(Number);
+  $('cMoi').innerHTML = `<img src="${avatarURL(moi)}" alt=""><span>Tu joues : <b>${echapper(nomJoueur(a, c))}</b></span>`;
+  $('cSaisie').focus();
+};
+$('cAvatar').onclick = () => { pCompet.hidden = true; ouvrirChoix(); };
+$('cSaisie').oninput = e => (e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''));
+$('cValider').onclick = rejoindre;
+$('cSaisie').onkeydown = e => { if (e.key === 'Enter') rejoindre(); };
+$('cQuitter').onclick = () => quitterCompet();
+
+async function rejoindre() {
+  const code = $('cSaisie').value.trim();
+  if (code.length !== 4) { $('cSaisie').focus(); return; }
+  if (!state.joueur) choisirJoueur();
+  if (state.choix) fermerChoix();
+  compet = { code, etat: 'attente', points: 0, niveaux: 0, vu: 0 };
+  vueCompet('cAttente'); $('cEtat').textContent = 'Connexion au relais…';
+  try {
+    compet.lien = await connecter(code, recevoirJoueur, ok => { if (compet) compet.reseau = ok; majEtatJoueur(); });
+  } catch (e) {
+    $('cEtat').textContent = messageReseau(); compet = null; return;
+  }
+  bonjour();
+  compet.battement = setInterval(() => { bonjour(); majEtatJoueur(); }, 4000);
+  majEtatJoueur(); dessinerEcran(); majBoutons();
+}
+function bonjour() { if (compet && compet.lien) compet.lien.envoyer({ t: 'joueur', id: monId, av: state.joueur, pts: pointsCompet(), niv: compet.niveaux, etat: compet.etat }); }
+function majEtatJoueur() {
+  if (!compet) return;
+  const vuRecemment = Date.now() - compet.vu < 7000;
+  $('cEtat').innerHTML = compet.etat === 'attente'
+    ? (vuRecemment ? `Partie <b>${echapper(compet.code)}</b> trouvée ✔︎<br>En attente du départ donné par l'animateur…` : `Code <b>${echapper(compet.code)}</b> : en attente de l'écran de l'animateur…`)
+    : compet.etat === 'jeu' ? `Partie <b>${echapper(compet.code)}</b> en cours : ${pointsCompet()} points.` : `Partie terminée : ${pointsCompet()} points.`;
+}
+function recevoirJoueur(m) {
+  if (!compet || !m) return;
+  if (m.t === 'arene') { compet.vu = Date.now(); majEtatJoueur(); }
+  if (m.t === 'depart' && compet.etat !== 'jeu' && !(compet.etat === 'fin' && m.partie === compet.partie)) demarrerCompet(m);
+  if (m.t === 'fin' && compet.etat === 'jeu') terminerCompet();
+  if (m.t === 'annule') quitterCompet();
+}
+function demarrerCompet(m) {
+  const reste = Number(m.reste) || 0;
+  if (reste <= 0) return;
+  compet.etat = 'jeu'; compet.partie = m.partie; compet.fin = Date.now() + reste * 1000; compet.points = 0; compet.niveaux = 0; compet.faits = new Set();
+  compet.cheminAvant = state.chemin; state.chemin = m.chemin !== false;
+  if (!state.jeu) { bacASable[plat.type] = serialiser(); state.jeu = true; }
+  if (state.choix) { state.choix = false; groupeDistrib.visible = true; tapis.visible = true; }
+  pCompet.hidden = true;
+  allerNiveau(0); majBoutons();
+  $('chrono').hidden = false;
+  compet.tic = setInterval(ticCompet, 250);
+  initAudio(); carillon();
+}
+function ticCompet() {
+  if (!compet || compet.etat !== 'jeu') return;
+  const r = tempsRestant();
+  $('chrono').textContent = `⏱ ${formatTemps(r)} · ${pointsCompet()} pts`;
+  if (Math.floor(r) !== compet.derniereSeconde) { compet.derniereSeconde = Math.floor(r); dessinerEcran(); }
+  if (r <= 0) terminerCompet();
+}
+const pointsCompet = () => compet ? compet.points : 0;   // seuls les défis réussis rapportent des points
+let envoiPrevu = null;
+function envoyerScore() {
+  if (envoiPrevu) return;
+  envoiPrevu = setTimeout(() => { envoiPrevu = null; bonjour(); }, 400);
+}
+function niveauReussiCompet() {
+  if (compet.faits.has(state.niveau)) return;
+  compet.faits.add(state.niveau);
+  compet.points += PTS[state.niveau]; compet.niveaux++;
+  bonjour();
+  const fait = state.niveau;
+  setTimeout(() => {
+    if (!compet || compet.etat !== 'jeu' || state.niveau !== fait) return;   // le joueur a déjà choisi un autre défi
+    const suivant = defiLibre(fait, 1);
+    if (suivant < 0) { terminerCompet(true); return; }
+    allerNiveau(suivant);
+  }, 1600);
+}
+// prochain défi pas encore réussi pendant le tournoi, dans le sens donné (−1 si tous faits)
+function defiLibre(depuis, sens) {
+  for (let d = 1; d <= NIVEAUX.length; d++) {
+    const k = (depuis + sens * d + NIVEAUX.length * 2) % NIVEAUX.length;
+    if (!compet.faits.has(k)) return k;
+  }
+  return -1;
+}
+function terminerCompet(tousFaits = false) {
+  if (!compet || compet.etat === 'fin') return;
+  compet.points = pointsCompet(); compet.etat = 'fin';
+  clearInterval(compet.tic);
+  [0, 1].forEach(i => { if (prises[i]) lacher(i); });
+  if (glisse) { const r = glisse.r; glisse = null; orbit.enabled = true; poser(r, true); }
+  $('chrono').textContent = `🏁 ${compet.points} points`;
+  messageCourant = tousFaits ? `Tous les défis sont faits ! ${compet.points} points.` : `Temps écoulé ! ${compet.points} points.`;
+  messageCouleur = '#b3122a';
+  bonjour(); dessinerEcran(); majBoutons(); majEtatJoueur(); carillon();
+}
+function quitterCompet() {
+  if (!compet) return;
+  clearInterval(compet.tic); clearInterval(compet.battement);
+  if (compet.lien) compet.lien.fermer();
+  if (compet.cheminAvant !== undefined) state.chemin = compet.cheminAvant;
+  compet = null;
+  $('chrono').hidden = true; pCompet.hidden = true;
+  majBoutons(); changement();
+}
+
+/* ---------------- Côté animateur ---------------- */
+$('cAnimer').onclick = ouvrirArene;
+let confirmFermer = 0;
+$('aFermer').onclick = () => {
+  const t = performance.now();
+  if (arene && arene.etat === 'jeu' && !(confirmFermer && t - confirmFermer < 2500)) {
+    confirmFermer = t; $('aFermer').textContent = 'Arrêter la partie ? (touche encore)';
+    setTimeout(() => { $('aFermer').textContent = 'Fermer'; }, 2500); return;
+  }
+  confirmFermer = 0; $('aFermer').textContent = 'Fermer';
+  if (arene) { arene.lien && arene.lien.envoyer({ t: 'annule' }); arene.lien && arene.lien.fermer(); clearInterval(arene.tic); }
+  arene = null; $('arene').hidden = true;
+};
+document.querySelectorAll('#aReglages .choix').forEach(b => (b.onclick = () => {
+  const groupe = b.dataset.d ? '[data-d]' : '[data-c]';
+  document.querySelectorAll('#aReglages ' + groupe).forEach(x => x.classList.toggle('actif', x === b));
+}));
+$('aLancer').onclick = () => {
+  if (!arene || !arene.lien) return;
+  arene.duree = +document.querySelector('#aReglages [data-d].actif').dataset.d;
+  arene.chemin = document.querySelector('#aReglages [data-c].actif').dataset.c === '1';
+  arene.fin = Date.now() + arene.duree * 1000; arene.etat = 'jeu'; arene.partie = Math.random().toString(36).slice(2, 8);
+  for (const j of Object.values(arene.joueurs)) { j.pts = 0; j.niv = 0; }
+  arene.lien.envoyer({ t: 'depart', reste: arene.duree, chemin: arene.chemin, partie: arene.partie });
+  $('aReglages').hidden = true; $('aChrono').hidden = false; $('aNouvelle').hidden = true;
+  initAudio(); carillon(); majArene();
+};
+$('aNouvelle').onclick = () => {
+  arene.etat = 'attente';
+  for (const j of Object.values(arene.joueurs)) { j.pts = 0; j.niv = 0; j.fini = false; }
+  $('aReglages').hidden = false; $('aChrono').hidden = true; $('aNouvelle').hidden = true; majArene();
+};
+// QR code de l'adresse du jeu (bibliothèque chargée à la demande)
+// l'adresse publique du jeu : dans l'aperçu Claude (adresse technique interminable), on montre celle de GitHub Pages
+const ADRESSE_GITHUB = 'https://patrickschilli.github.io/tipont974-iremi/';
+function adresseJeu() {
+  if (!/^https?:$/.test(location.protocol) || /claude|usercontent|localhost|127\.0\.0\.1/.test(location.hostname)) return ADRESSE_GITHUB;
+  return location.origin + location.pathname.replace(/index\.html$/, '');
+}
+// adresse courte à taper sur ordinateur (lien court créé par l'enseignant) ; vide = on affiche l'adresse complète
+const ADRESSE_COURTE = '';
+async function afficherQR() {
+  const boite = $('aQR'), url = adresseJeu();
+  boite.innerHTML = '';
+  try {
+    if (!window.qrcode) await new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+      s.onload = res; s.onerror = rej; document.head.appendChild(s);
+    });
+    const q = window.qrcode(0, 'M'); q.addData(url); q.make();
+    const img = document.createElement('img'); img.alt = 'QR code du jeu'; img.src = q.createDataURL(8, 2);
+    boite.appendChild(img);
+  } catch (e) {}
+  $('aAdresse').textContent = url;   // l'adresse complète, sous le QR code, lisible de loin
+  if (ADRESSE_COURTE) { const c = document.createElement('div'); c.className = 'ar-court'; c.textContent = 'Sur ordinateur : ' + ADRESSE_COURTE; boite.appendChild(c); }
+}
+async function ouvrirArene() {
+  pCompet.hidden = true;
+  const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const code = Array.from({ length: 4 }, () => L[Math.floor(Math.random() * L.length)]).join('');
+  arene = { code, etat: 'attente', joueurs: {}, reseau: false };
+  $('aCode').textContent = code; $('arene').hidden = false;
+  $('aReglages').hidden = false; $('aChrono').hidden = true; $('aNouvelle').hidden = true;
+  afficherQR();
+  majArene();
+  try {
+    arene.lien = await connecter(code, recevoirArene, ok => { if (arene) { arene.reseau = ok; majArene(); } });
+  } catch (e) { $('aReseau').textContent = '⚠︎ ' + messageReseau(); return; }
+  arene.tic = setInterval(() => {
+    if (!arene) return;
+    arene.lien.envoyer({ t: 'arene', etat: arene.etat });
+    if (arene.etat === 'jeu') {
+      // un joueur arrivé en retard reçoit le départ avec le temps restant
+      arene.lien.envoyer({ t: 'depart', reste: (arene.fin - Date.now()) / 1000, chemin: arene.chemin, partie: arene.partie });
+      if (Date.now() >= arene.fin) { arene.etat = 'fin'; arene.lien.envoyer({ t: 'fin' }); $('aNouvelle').hidden = false; carillon(); }
+    }
+    majArene();
+  }, 1000);
+}
+function recevoirArene(m) {
+  if (!arene || !m || m.t !== 'joueur' || !m.av || !/^\d-\d$/.test(String(m.av))) return;
+  const id = String(m.id).slice(0, 16);
+  const j = arene.joueurs[id] || (arene.joueurs[id] = { av: m.av, img: avatarURL(m.av) });
+  if (j.av !== m.av) { j.av = m.av; j.img = avatarURL(m.av); }
+  if (arene.etat !== 'attente' || m.etat === 'attente') { j.pts = Math.max(0, Math.min(999, Number(m.pts) || 0)); j.niv = Math.max(0, Math.min(99, Number(m.niv) || 0)); }
+  j.vu = Date.now(); j.fini = m.etat === 'fin';
+  majArene();
+}
+function majArene() {
+  if (!arene) return;
+  if (arene.lien || arene.reseau) $('aReseau').textContent = arene.reseau ? `✔︎ Connecté · ${Object.keys(arene.joueurs).length} joueur(s)` : 'Connexion au relais…';
+  if (arene.etat !== 'attente') $('aChrono').textContent = arene.etat === 'fin' ? 'Terminé !' : formatTemps((arene.fin - Date.now()) / 1000);
+  const liste = Object.values(arene.joueurs).sort((x, y) => (y.pts || 0) - (x.pts || 0));
+  const max = Math.max(1, ...liste.map(j => j.pts || 0));
+  const vus = {};
+  const nom = j => { const [a, c] = j.av.split('-').map(Number); vus[j.av] = (vus[j.av] || 0) + 1; return nomJoueur(a, c) + (vus[j.av] > 1 ? ' n°' + vus[j.av] : ''); };
+  let html = '';
+  const rangs = []; liste.forEach((j, i) => rangs.push(i && (j.pts || 0) === (liste[i - 1].pts || 0) ? rangs[i - 1] : i + 1));
+  if (arene.etat === 'fin' && liste.length) {
+    const ordre = [1, 0, 2];
+    html += '<div class="podium">' + ordre.map((i, k) => liste[i] ? `<div><img src="${liste[i].img}" alt=""><div class="marche" style="height:${[110, 160, 80][k]}px;line-height:${[110, 160, 80][k]}px">${rangs[i]}</div>${liste[i].pts || 0} pts</div>` : '<div></div>').join('') + '</div>';
+  }
+  if (!liste.length) html += `<div class="ligne" style="grid-template-columns:1fr">En attente des joueurs… Code : <b>${echapper(arene.code)}</b></div>`;
+  liste.forEach((j, i) => {
+    const rang = rangs[i];
+    const absent = Date.now() - (j.vu || 0) > 15000;
+    html += `<div class="ligne r${rang}${absent ? ' absent' : ''}"><div class="rang">${rang}</div><img src="${j.img}" alt="">
+      <div>${echapper(nom(j))}<div class="barre"><i style="width:${100 * (j.pts || 0) / max}%"></i></div></div>
+      <div>${j.niv || 0} défi${(j.niv || 0) > 1 ? 's' : ''}${j.fini ? ' ✔︎' : ''}</div><div class="pts">${j.pts || 0} pts</div></div>`;
+  });
+  $('aListe').innerHTML = html;
+}
+
+// Petit accès de test depuis la console : ABAQUES.resoudre() pose la solution
+window.ABAQUES = {
+  resoudre() {
+    viderPlateau();
+    state.etape1 = true; state.dixVu = true; state.toutVu = true;
+    for (const s of solutionDe(NIVEAUX[state.niveau])) placerSur(ajouterPiece(s.k, s.v, s.c), s.col, s.i);
+    changement(); verifier(true);
+  },
+  valider: () => verifier(true), niveau: k => allerNiveau(k), state, NIVEAUX, compet: () => compet, arene: () => arene, appuyer: nom => appuyer(B[nom]), clicTableau,
+  tuile: a => appuyer(TUILES_CHOIX.find(b => b.userData.action === a)), profils: () => profils, lire: lireAbaque, message: () => messageCourant,
+  camera, plateau, toucherBanque, rendreCarte, pieces: () => pieces, distributeurs: () => distributeurs, poser, placerAuto, copieDistrib, placerSur, supprimer,
+};
+</script>
+</body>
+</html>

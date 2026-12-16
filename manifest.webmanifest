@@ -1,0 +1,18 @@
+{
+  "name": "Le défi Tipont974 – abaque, cartes dix et banque",
+  "short_name": "Défi Tipont974",
+  "description": "Représenter des nombres et calculer sur l'abaque Tipont974 (constellations, cartes dix, banque), sur ordinateur, téléphone, tablette ou casque Meta Quest, avec un mode tournoi.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#e6e0d4",
+  "theme_color": "#7a3e12",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
